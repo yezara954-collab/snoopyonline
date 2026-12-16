@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>snoopyonline</title>
+<meta name="theme-color" content="#fffefa"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple.png"><link rel="icon" href="apple.png"><link rel="stylesheet" href="room.css"></head>
+<body><div id="heavens" aria-hidden="true"><div class="moon"></div><span id="meteor"></span></div><div id="room">
+<header><strong>snoopyonline<span>.</span></strong><nav id="desk"><button id="jarBtn"><svg viewBox="0 0 64 74" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M14 13V21Q5 22 6 36L7 60Q7 70 18 70L47 69Q58 69 57 58L58 34Q58 22 49 20V12Z"/><path fill="#ffdd8b" d="M10 5L52 4L53 14L11 15Z"/><path fill="#dc4437" d="M32 54Q9 37 23 33Q27 31 32 37C45 23 56 39 32 54Z"/></svg>好事罐子</button><button id="mailBtn"><svg viewBox="0 0 64 64" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round"><path d="M5 14L58 12L60 52L4 54Z M6 15L33 37L58 13M5 53L24 31M41 30L58 50"/><path fill="#da3b32" d="M33 43C7 24 31 21 33 29C43 18 53 29 33 43Z"/></svg>小信箱</button></nav><button id="more" aria-label="房间设置">•••</button></header>
+<main>
+<section id="stage">
+<button id="invitation" hidden aria-live="assertive"><span>流星来了，快许愿！</span><em>A shooting star! Quick, make a wish!</em></button>
+<div class="sky"><button id="bubble" hidden aria-live="polite" title="点击收起想法"><span id="en"></span><span id="zh"></span><span id="note"></span><i></i></button></div>
+<div id="scene"><div id="floor"></div>
+<svg id="roof" aria-hidden="true" viewBox="0 0 430 165" stroke="#130f21" stroke-width="4" stroke-linejoin="round">
+<path fill="#9d3040" d="M48 80L384 85 381 163H48Z"/>
+<path d="M52 123L381 126M98 97L99 163M318 97L318 164" stroke-width="2.3"/>
+<path d="M47 97L383 95 383 112 47 107" fill="#611e32"/>
+<path d="M60 6Q182 3 372 6L424 97Q212 100 6 96Z" fill="#df4a46"/>
+<path d="M60 7L372 7 387 34 44 34Z" fill="#f3604e"/>
+<path d="M27 65Q174 62 405 65M23 72L125 71M325 40L373 41M156 13L287 12" fill="none" stroke-width="2.3"/>
+<path d="M6 96Q245 100 424 97L422 105 9 104Z" fill="#922637"/>
+</svg><img id="trinket" hidden alt=""><div id="near"><div id="motion"><div id="breath"><canvas hidden id="rig" aria-label="正面坐着的 Snoopy"></canvas><img id="dog" draggable="false" alt=""></div></div></div>
+<div id="fx" aria-hidden="true"></div><div id="touch" role="button" tabindex="0" aria-label="和 Snoopy 互动"></div></div>
+</section>
+<section id="controls">
+<div id="home">
+<div class="actions">
+<button id="talk"><svg viewBox="0 0 48 48"><path d="M16 35C1 31 2 9 22 7C44 4 51 30 32 35Q27 37 21 36L12 42Z"/><path d="M16 22h.6m7.1 0h.6m7 0h.6" stroke-width="4"/></svg>倾诉</button>
+<button id="pet"><svg viewBox="0 0 48 48"><path d="M12 32L6 24Q6 18 11 21L16 25 13 11Q14 7 18 10L21 21 20 6Q23 2 26 7L27 20 29 9Q33 5 34 11L33 23 37 16Q42 14 41 21L38 34Q35 44 25 43Q18 43 12 32Z"/></svg>摸摸</button>
+<button id="comb"><svg viewBox="0 0 48 48"><g transform="rotate(-37 24 24)"><path d="M4 17Q4 14 8 14L39 14Q44 14 44 19L44 33H40V21H4ZM8 21L8 32M13 21V33M18 21V32M23 21V33M28 21V32M33 21V33M38 21V32"/></g></svg>梳毛</button>
+</div><button id="quiet"><svg viewBox="0 0 32 32"><path d="M17 4C0 4 1 29 17 28Q26 28 29 18C20 25 10 13 17 4Z"/></svg>什么都不想说</button><div id="extra"><button id="stars">屋顶看星星</button><span>·</span><button id="journal">心情日记</button><span>·</span><button id="shelf">收藏架</button></div></div>
+<div id="choose" hidden><p>今天，希望我怎么陪你？</p><div class="row"><button data-kind="listen">听我说就好</button><button data-kind="hug">抱抱我</button><button data-kind="joke">逗我笑</button></div></div>
+<div id="writing" hidden>
+<div class="row moods"><span id="kind"></span><button id="sad" aria-pressed="false">☹ 有点难过</button></div>
+<textarea id="words" rows="3" spellcheck="false" autocomplete="off" autocorrect="off" placeholder="慢慢写，我在听……" aria-label="倾诉内容"></textarea>
+<div id="saveError" role="status"></div><div class="row ends"><label class="saveChoice"><input type="checkbox" id="keep" autocomplete="off">写进心情日记</label><button id="done" class="ink">说完了</button></div><small id="privacy">默认不保存。勾选后点「说完了」，仅保存在本机。</small></div>
+<div id="finish" hidden><small role="status" id="savedMsg"></small><button hidden id="authorNotice"></button><p>想把这张纸送去哪儿？</p><div class="row"><button id="fly">折成纸飞机</button><button id="ball">揉成团，让他叼走</button></div></div>
+<div id="play" hidden><p id="tip" aria-live="polite"></p><div class="row" id="parts"><button data-part="head">摸头</button><button data-part="ear">碰耳朵</button><button data-part="belly">揉肚子</button></div>
+<div id="brush" hidden><div id="trail"><b></b></div><button id="stroke">慢梳一下</button></div></div>
+<div id="roofUI" hidden>
+<div id="skyButtons"><button id="chatOpen">和史努比聊天</button><button id="wishOpen">✧ 许愿</button></div>
+<form id="chatForm" hidden autocomplete="off">
+<div id="messages" aria-live="polite"></div>
+<div class="compose"><input id="chatText" aria-label="屋顶聊天" maxlength="600" placeholder="今天发生了什么？" autocomplete="off" spellcheck="false" required><button>发送</button></div>
+<div class="sub"><button type="button" id="chatClose">收起聊天</button><small>只聊这一晚，离开即清空</small><button type="button" id="chatWish">✧ 许愿</button></div>
+</form>
+<form id="wishForm" hidden autocomplete="off">
+<label for="wishText">写下一个愿望</label>
+<textarea id="wishText" rows="2" maxlength="500" placeholder="希望……" required spellcheck="false" autocomplete="off"></textarea>
+<small>愿望只留在这一刻，不保存、不上传</small>
+<div><button type="button" id="wishCancel">取消</button><button id="launch">折成纸飞机，放飞</button></div>
+</form>
+<button id="sound" aria-pressed="true" title="切换流星提示音">汪声开</button>
+<div role="status" id="wishStatus"></div>
+<div id="wishPlane" aria-hidden="true"><svg viewBox="0 0 96 72"><path d="M3 30L92 3 65 68 43 46 26 60 24 38Z" fill="#fff8dc"/><path d="M25 38L92 3 43 46 26 60Z" fill="#e4d5b9"/><path d="M26 60L31 41 92 3" fill="none"/></svg></div>
+</div><button id="back" hidden>← 回到房间</button>
+</section></main></div>
+<dialog id="book" aria-labelledby="bookTitle"><form method="dialog"><button aria-label="关闭日记">×</button></form><h2 id="bookTitle">心情日记</h2><small>只在这台设备的当前浏览器里。</small><div id="reader"><button id="readTouch" aria-label="和读书的史努比互动"><img id="reading" alt=""></button><button id="readBubble" aria-live="polite" title="点击收起"><span id="readEN"></span><span id="readZH"></span></button></div><div id="entries"></div></dialog>
+<dialog id="post" aria-labelledby="postTitle"></dialog><dialog id="party" aria-labelledby="partyTitle"></dialog><dialog id="settings"><button id="close" aria-label="关闭">×</button><h2>房间里的小事</h2>
+<p>这里没有打卡，也不计时。想来的时候，就来坐坐。</p>
+<p>倾诉默认不保存。生日、礼物、好事纸条、回信记录和主动保留的日记只保存在当前浏览器，不上传。其他使用此浏览器的人也可能看到。清除网站数据或使用隐私模式可能导致记录丢失。</p>
+<label>求助地区<select id="region"></select></label><small>仅本次打开有效。关键词提醒可能漏判，不能代替专业帮助。</small>
+<details><summary>生日月日 · 可选</summary><select id="month" aria-label="月"></select><select id="day" aria-label="日"></select><button id="birthday">保存月日</button><small id="birthdayStatus"></small></details><button id="help">查看求助信息</button><button id="clear">清除本地数据</button><small id="status" role="status">包括纸条、回信、生日、礼物和主动保留的日记。</small>
+<a id="export" download="snoopyonline-wallpaper.html" href="snoopyonline-wallpaper.html">导出触控壁纸 ↓</a><small>单独的 HTML 文件。点耳朵、摸头、揉肚子，或在身上滑动梳毛。可在浏览器或支持交互的网页壁纸软件里使用。</small><button id="install">如何添加到主屏幕</button><p id="how" hidden>请先用浏览器打开 HTTPS 网页。iPhone 或 iPad 在 Safari 分享菜单选择“添加到主屏幕”，安卓和电脑在浏览器菜单中选择安装。</p></dialog>
+<section id="safe" hidden role="alert" tabindex="-1"><h2>先让自己安全一点。</h2><p>谢谢你告诉我。此刻的痛苦值得被认真对待，你不必一个人扛着。</p><p>请现在就联系身边信任的人，让对方来陪你。可以直接说“我现在很难受，担心自己会伤害自己。你能马上陪着我吗？”</p><p>先去有人的安全地方，远离可能伤害自己的物品。如果你已经受伤、服药过量，或可能马上伤害自己，请立即联系当地急救服务，或请人陪你去最近的急诊。</p><label>求助地区<select id="safeRegion"></select></label><a id="phone"></a><p>如未接通，请马上找身边的人或当地急救服务帮忙。</p><button id="leave">清空内容并离开倾诉</button></section>
+<script src="stickers.js"></script><script src="region.js"></script><script src="rig.js"></script><script src="party.js"></script><script src="room.js"></script><script src="post.js"></script></body></html>
