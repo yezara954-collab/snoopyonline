@@ -1,0 +1,67 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>snoopyonline · 触控壁纸</title>
+<style>
+body{margin:0;height:100vh;height:100dvh;background:#fffefa;overflow:hidden;display:grid;place-items:center;user-select:none}
+main{position:relative;width:min(88vw,55vh,600px);aspect-ratio:1;transform:translateY(7vh)}
+main:before{content:'';position:absolute;left:14%;bottom:4%;height:3%;width:72%;border-top:1px solid #332e29;border-radius:50%;background:#3521120b}
+canvas{width:100%;position:relative;touch-action:none;cursor:pointer;transform-origin:50% 94%;animation:breathe 5s infinite ease-in-out}
+@keyframes breathe{50%{transform:scaleY(1.018)}}@media(prefers-reduced-motion:reduce){canvas{animation:none}}
+#visitor,#accent{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);max-width:94%;height:79%;object-fit:contain;pointer-events:none;animation:arrive .5s ease-out}#accent{height:19%;left:89%;max-width:19%}main{touch-action:none;cursor:pointer}@keyframes arrive{from{opacity:0}to{opacity:1}}
+</style><main><img hidden id="visitor" alt=""><img hidden id="accent" alt=""><canvas aria-label="摸头、碰耳朵、揉肚子或滑动梳毛"></canvas></main>
+<script src="stickers.js"></script><script src="rig.js"></script><script>
+window.wallPics=window.wallPics||Object.fromEntries(Object.keys(stickers).map(k=>[k,'assets/png/'+k+'.png']));const canvas=document.querySelector('canvas'),rig=makeRig(canvas)
+const visitor=document.getElementById('visitor'),accent=document.getElementById('accent')
+const objects=['C11','D12','D17','D19','D21','D22','D28','D29']
+const mainPool=Object.keys(window.wallPics).filter(id=>!objects.includes(id))
+const bags=new Map()
+let prevProp='',idleCount=0
+function nextFrom(key,list,last){
+ let bag=bags.get(key)
+ if(!bag?.length){
+  bag=list.slice()
+  for(let j=bag.length-1;j>0;j--){let k=Math.floor(Math.random()*(j+1));[bag[j],bag[k]]=[bag[k],bag[j]]}
+  bags.set(key,bag)
+ }
+ if(bag.at(-1)===last&&bag.length>1)[bag[0],bag[bag.length-1]]=[bag.at(-1),bag[0]]
+ return bag.pop()
+}
+
+let previous='E05',timer
+function schedule(){
+ clearTimeout(timer)
+ timer=setTimeout(()=>{
+  if(down||document.hidden)return schedule()
+  let id=nextFrom('wall',mainPool,previous)
+  previous=id
+  if(id==='E05')return rest()
+  clearTimeout(auto);clearTimeout(end);rig.hide()
+  visitor.src=window.wallPics[id];visitor.hidden=false
+  accent.hidden=true
+  if(++idleCount%4===0){prevProp=nextFrom('wallProps',objects,prevProp);accent.src=window.wallPics[prevProp];accent.hidden=false}
+  schedule()
+ },8000+Math.random()*7000)
+}
+document.querySelector('main').onpointerdown=e=>{if(!visitor.hidden){e.preventDefault();rest()}}
+let down=null,end,auto
+function rest(){visitor.hidden=accent.hidden=true;schedule();rig.front();clearTimeout(end);clearTimeout(auto);auto=setTimeout(()=>{if(!down){rig.blink();restLater()}},3800)}
+function restLater(){auto=setTimeout(()=>{if(!down){rig.front(true);end=setTimeout(()=>rig.front(),880)}},4200)}
+rest()
+canvas.onpointerdown=e=>{
+ if(!e.isPrimary)return
+ let [x,y]=rig.point(e),part=rig.hit(x,y);if(!part)return
+ clearTimeout(timer);clearTimeout(end);clearTimeout(auto);rig.front();if(part==='left'||part==='right')rig.hold(part);down={part,x,y,moved:false};canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{
+ if(!down||!e.isPrimary)return
+ let [x,y]=rig.point(e),dx=x-down.x,dy=y-down.y
+ if(['left','right'].includes(down.part)){rig.pull(dx,dy);return}
+ if(Math.hypot(dx,dy)<7)return
+ down={x,y,moved:true};rig.front(true);rig.comb(x,y,dx,dy)
+}
+canvas.onpointerup=e=>{
+ if(!down||!e.isPrimary)return
+ let p=down.part
+ if(!down.moved){if(p==='head')rig.front(true);else if(p==='belly')rig.roll();else rig.release()}
+ down=null;end=setTimeout(rest,1900)
+}
+canvas.onpointercancel=()=>{rig.release();down=null;rest()}
+</script></html>
