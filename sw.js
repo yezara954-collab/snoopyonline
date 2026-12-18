@@ -1,16 +1,25 @@
-const root=self.registration.scope,version='snoopyonline-33p-'+root
+const root=self.registration.scope,version='snoopyonline-37p-3074789383-'+root
 const homepage=new URL('index.html',root).href
-async function remember(c,url){
- const hit=await c.match(url)
- if(hit)return hit
- const res=await fetch(url)
- if(res.ok)await c.put(url,res.clone()).catch(()=>{})
- return res
+const files=["intro.woff2","pencil.woff2","chars.woff2","fast/guests/envelopes.webp","apple.png","192.png","512.png","manifest.webmanifest","night-E10.svg","night-D27.svg","night-C07.svg","fast/poses/0body.webp","fast/poses/2body.webp","fast/poses/3body.webp","fast/poses/4body.webp","fast/poses/5body.webp","fast/guests/balloon.webp","fast/guests/bloom.webp","fast/guests/bounce.webp","fast/guests/cake.webp","fast/guests/duo.webp","fast/guests/face0.webp","fast/guests/face1.webp","fast/guests/face2.webp","fast/guests/face3.webp","fast/guests/face4.webp","fast/guests/face5.webp","fast/guests/face6.webp","fast/guests/face7.webp","fast/guests/face8.webp","fast/guests/flowers.webp","fast/guests/gift.webp","fast/guests/gold.webp","fast/guests/heart.webp","fast/guests/hug.webp","fast/guests/ink.webp","fast/guests/lamplight.webp","fast/guests/letter.webp","fast/guests/open.webp","fast/guests/pair.webp","fast/guests/pal.webp","fast/guests/peace.webp","fast/guests/read.webp","fast/guests/rest.webp","fast/guests/scratch.webp","fast/guests/seated.webp","fast/guests/sketchbook.webp","fast/guests/skip.webp","fast/guests/spin.webp","fast/guests/star.webp","fast/guests/wave.webp","fast/stickers/A01.webp","fast/stickers/A02.webp","fast/stickers/A04.webp","fast/stickers/A05.webp","fast/stickers/A06.webp","fast/stickers/A07.webp","fast/stickers/A08.webp","fast/stickers/A09.webp","fast/stickers/A10.webp","fast/stickers/A14.webp","fast/stickers/A15.webp","fast/stickers/A16.webp","fast/stickers/A17.webp","fast/stickers/A18.webp","fast/stickers/A20.webp","fast/stickers/A21.webp","fast/stickers/B01.webp","fast/stickers/B03.webp","fast/stickers/B04.webp","fast/stickers/B05.webp","fast/stickers/B06.webp","fast/stickers/B07.webp","fast/stickers/B08.webp","fast/stickers/B09.webp","fast/stickers/B10.webp","fast/stickers/B12.webp","fast/stickers/B13.webp","fast/stickers/B14.webp","fast/stickers/B15.webp","fast/stickers/C01.webp","fast/stickers/C02.webp","fast/stickers/C03.webp","fast/stickers/C04.webp","fast/stickers/C05.webp","fast/stickers/C06.webp","fast/stickers/C07.webp","fast/stickers/C08.webp","fast/stickers/C10.webp","fast/stickers/C11.webp","fast/stickers/C13.webp","fast/stickers/C14.webp","fast/stickers/C15.webp","fast/stickers/C16.webp","fast/stickers/D01.webp","fast/stickers/D03.webp","fast/stickers/D04.webp","fast/stickers/D07.webp","fast/stickers/D08.webp","fast/stickers/D09.webp","fast/stickers/D10.webp","fast/stickers/D11.webp","fast/stickers/D12.webp","fast/stickers/D13.webp","fast/stickers/D14.webp","fast/stickers/D15.webp","fast/stickers/D16.webp","fast/stickers/D17.webp","fast/stickers/D18.webp","fast/stickers/D19.webp","fast/stickers/D20.webp","fast/stickers/D21.webp","fast/stickers/D22.webp","fast/stickers/D23.webp","fast/stickers/D25.webp","fast/stickers/D26.webp","fast/stickers/D27.webp","fast/stickers/D28.webp","fast/stickers/D29.webp","fast/stickers/E00.webp","fast/stickers/E01.webp","fast/stickers/E02.webp","fast/stickers/E03.webp","fast/stickers/E04.webp","fast/stickers/E05.webp","fast/stickers/E06.webp","fast/stickers/E07.webp","fast/stickers/E08.webp","fast/stickers/E09.webp","fast/stickers/E10.webp"]
+const assets=new Set([...files,'snoopyonline-wallpaper.html'].map(f=>new URL(f,root).href))
+const pending=new Map()
+// Share in-flight fetches. A slow cache write never holds up the visible image.
+function download(cache,url,priority){
+ if(pending.has(url))return pending.get(url)
+ const response=fetch(url,{priority})
+ const stored=response.then(res=>{
+  if(!res.ok||res.redirected||res.type==='opaque')return
+  if(!url.endsWith('.html')&&res.headers.get('content-type')?.includes('text/html'))return
+  return cache.put(url,res.clone()).catch(()=>{})
+ }).finally(()=>pending.delete(url))
+ const task={response,stored}
+ pending.set(url,task)
+ return task
 }
 self.oninstall=e=>e.waitUntil((async()=>{
  const c=await caches.open(version)
- const page=await fetch(homepage,{cache:'reload'})
- if(!page.ok)throw Error('Homepage unavailable')
+ const page=await fetch(root,{cache:'no-cache',priority:'low'})
+ if(!page.ok||page.redirected)throw Error('Homepage unavailable')
  await c.put(homepage,page)
  await self.skipWaiting()
 })())
@@ -22,21 +31,30 @@ self.onfetch=e=>{
  const r=e.request
  if(r.method!=='GET'||!r.url.startsWith(root))return
  const path=r.url.slice(root.length).split('?')[0]
- if(!path||path==='index.html'){
-  e.respondWith((async()=>{
-   const c=await caches.open(version)
-   try{let page=await fetch(r,typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(4800)}:{});if(page.ok){await c.put(homepage,page.clone()).catch(()=>{});return page}return await c.match(homepage)||page}
-   catch{return await c.match(homepage)||fetch(r)}
-  })())
- }else if(/^(guests|assets|poses)\/|^(apple|192|512)\.png$|^night-.*\.svg$|^manifest\.webmanifest$|^snoopyonline-wallpaper\.html$|\.woff2?$/.test(path)){
-  e.respondWith(caches.open(version).then(c=>remember(c,r.url)))
+ // The worker URL stays stable. Changes to the built page change the worker
+ // digest, triggering a fresh install without blocking a returning visitor.
+ const url=(!path||path==='index.html')?homepage:r.url
+ if(url!==homepage&&!assets.has(url))return
+ const lookup=caches.open(version).then(async c=>{
+  const hit=await c.match(url)
+  return hit?{response:hit}:download(c,url,'auto')
+ })
+ e.waitUntil(lookup.then(task=>task.stored).catch(()=>{}))
+ e.respondWith(lookup.then(async task=>task.stored?(await task.response).clone():task.response))
+}
+let warming
+async function warm(){
+ const c=await caches.open(version)
+ const hits=new Set((await c.keys()).map(r=>r.url))
+ for(const f of files){
+  const url=new URL(f,root).href
+  if(hits.has(url)||await c.match(url))continue
+  if(self.navigator.connection?.saveData||self.navigator.onLine===false)break
+  try{await download(c,url,'low').stored}catch{break}
  }
 }
 self.onmessage=e=>{
  if(e.data!=='warm')return
- e.waitUntil((async()=>{
-  const c=await caches.open(version)
-  const files=["guests/balloon.png","guests/bloom.png","guests/bounce.png","guests/cake.png","guests/duo.png","guests/face0.png","guests/face1.png","guests/face2.png","guests/face3.png","guests/face4.png","guests/face5.png","guests/face6.png","guests/face7.png","guests/face8.png","guests/flowers.png","guests/gift.png","guests/gold.png","guests/heart.png","guests/hug.png","guests/ink.png","guests/letter.png","guests/open.png","guests/pair.png","guests/pal.png","guests/peace.png","guests/read.png","guests/rest.png","guests/scratch.png","guests/seated.png","guests/skip.png","guests/spin.png","guests/star.png","guests/wave.png","assets/png/A01.png","assets/png/A02.png","assets/png/A04.png","assets/png/A05.png","assets/png/A06.png","assets/png/A07.png","assets/png/A08.png","assets/png/A09.png","assets/png/A10.png","assets/png/A14.png","assets/png/A15.png","assets/png/A16.png","assets/png/A17.png","assets/png/A18.png","assets/png/A20.png","assets/png/A21.png","assets/png/B01.png","assets/png/B03.png","assets/png/B04.png","assets/png/B05.png","assets/png/B06.png","assets/png/B07.png","assets/png/B08.png","assets/png/B09.png","assets/png/B10.png","assets/png/B12.png","assets/png/B13.png","assets/png/B14.png","assets/png/B15.png","assets/png/C01.png","assets/png/C02.png","assets/png/C03.png","assets/png/C04.png","assets/png/C05.png","assets/png/C06.png","assets/png/C07.png","assets/png/C08.png","assets/png/C10.png","assets/png/C11.png","assets/png/C13.png","assets/png/C14.png","assets/png/C15.png","assets/png/C16.png","assets/png/D01.png","assets/png/D03.png","assets/png/D04.png","assets/png/D07.png","assets/png/D08.png","assets/png/D09.png","assets/png/D10.png","assets/png/D11.png","assets/png/D12.png","assets/png/D13.png","assets/png/D14.png","assets/png/D15.png","assets/png/D16.png","assets/png/D17.png","assets/png/D18.png","assets/png/D19.png","assets/png/D20.png","assets/png/D21.png","assets/png/D22.png","assets/png/D23.png","assets/png/D25.png","assets/png/D26.png","assets/png/D27.png","assets/png/D28.png","assets/png/D29.png","assets/png/E00.png","assets/png/E01.png","assets/png/E02.png","assets/png/E03.png","assets/png/E04.png","assets/png/E05.png","assets/png/E06.png","assets/png/E07.png","assets/png/E08.png","assets/png/E09.png","assets/png/E10.png","poses/0body.png","poses/2body.png","poses/3body.png","poses/4body.png","poses/5body.png","apple.png","192.png","512.png","night-E10.svg","night-C07.svg","night-D27.svg","manifest.webmanifest","ink.woff","pencil.woff2"].slice()
-  await Promise.all([0,1,2].map(async()=>{while(files.length){const f=files.shift();try{await remember(c,new URL(f,root).href)}catch{}}}))
- })())
+ warming ||= warm().finally(()=>{warming=null})
+ e.waitUntil(warming)
 }

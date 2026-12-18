@@ -1,12 +1,13 @@
 'use strict';
-const $=id=>document.getElementById(id),img=id=>'assets/png/'+id+'.png',dog=$('dog'),touch=$('touch'),words=$('words');
+const dog=$('dog'),touch=$('touch'),words=$('words');
 const rig=makeRig($('rig'));let rolling=false,side='left',signal='',away=0;
 const pool=s=>Object.keys(stickers).filter(k=>stickers[k].states.includes(s));
-let lines=[],mode='',current='',lastLine='',kind='listen',sad=false,near=false,previous={},tasks=new Map(),drag=null,progress=0,asleep=false,lastTap=0,lastNod=0;
+let current='',lastLine='',kind='listen',sad=false,near=false,previous={},tasks=new Map(),drag=null,progress=0,asleep=false,lastTap=0,lastNod=0;
 function delay(key,ms,fn){cancel(key);tasks.set(key,setTimeout(()=>{tasks.delete(key);if(mode!=='safe')fn()},ms))}
 function cancel(key){clearTimeout(tasks.get(key));tasks.delete(key)}
 function wipe(){words.value='';$('keep').checked=false;$('saveError').textContent='';sad=false;$('sad').setAttribute('aria-pressed','false')}
 function setMode(m){
+ spriteTicket++
  closeGesture();if(m!=='finish')currentTag=''
  if(mode==='stars'){resetRoof();clearInvitation();$('wishStatus').textContent=''}
  if(m!=='send')dismiss()
@@ -237,6 +238,7 @@ function accompany(){
 }
 
 function face(closed=false){
+ spriteTicket++
  current='front';dog.hidden=true;dog.className='';rig.front(closed)
 }
 function night(){let h=new Date().getHours();return h>=23||h<5}
@@ -248,15 +250,35 @@ function layout(){
  Object.assign(dog.style,{width:i.width*k+'px',left:W/2-i.centerX*k+'px',bottom:H*.09-(i.height-i.footY)*k+'px'})
 }
 new ResizeObserver(layout).observe($('scene'))
-dog.onerror=()=>{if(mode!=='safe'&&mode!=='stars')face()}
+let spriteTicket=0
+// A slow image must never clear the previous pose or overwrite a newer reaction.
+function switchSprite(id,url){
+ const ticket=++spriteTicket
+ if(current===id&&dog.getAttribute('src')===url&&!dog.hidden){layout();return}
+ const next=new Image()
+ next.onload=async()=>{
+  try{await next.decode?.()}catch{}
+  if(ticket!==spriteTicket||mode==='safe')return
+  current=id;dog.alt=stickers[id].name;dog.src=url
+  rig.hide();dog.hidden=false;layout()
+  dog.className='pop'
+  for(const a of dog.getAnimations?.()||[])if(a.animationName==='pop')a.currentTime=0
+ }
+ next.onerror=()=>{if(ticket===spriteTicket&&mode!=='safe')face()}
+ next.src=url
+}
 function show(selection){
  if(mode==='safe')return
  let id=Array.isArray(selection)?nextFrom(selection.join(','),selection,current):selection
- if(id==='E05'){face();return}if(!stickers[id])return;rig.hide();dog.hidden=false
- if(current===id&&dog.src===img(id)){layout();return}
- current=id;dog.alt=stickers[id].name;dog.src=img(id);layout();dog.className='';void dog.offsetWidth;dog.className='pop'
+ if(id==='E05')return face()
+ if(stickers[id])switchSprite(id,img(id))
 }
-function animate(name){if(mode==='safe')return;$('motion').className='';void $('motion').offsetWidth;$('motion').className=name}
+function animate(name){
+ if(mode==='safe')return
+ const motion=$('motion')
+ if(motion.className!==name)motion.className=name
+ else for(const animation of motion.getAnimations?.()||[])animation.currentTime=0
+}
 function hearts(){
  for(let j=0;j<3;j++){let h=new Image();h.src=img('D29');h.className='heart';h.style.left=54+7*j+'%';h.style.animationDelay=j*.23+'s';$('fx').append(h)}
  delay('hearts',2700,()=>$('fx').replaceChildren())
@@ -277,6 +299,7 @@ function nextFrom(key,list,last){
 }
 function idle(){
  delay('idle',8000+Math.random()*7000,()=>{
+  if(document.hidden||document.querySelector('dialog[open]'))return idle()
   const id=nextFrom('idle',mainPool,current==='front'?'E05':current)
   show(id);$('trinket').hidden=true
   if(++idleCount%4===0){
@@ -288,12 +311,12 @@ function idle(){
 }
 function home(first=false){
  setMode('home');face();idle();blink();wordsLoop()
- checkDay()
+ if(!first)checkDay()
  if(party.open)return
  else if(first&&night())say('tired')
  else delay('calm',1600,()=>say('calm',true))
 }
-function blink(){if(mode==='home'){if(current==='front')rig.blink();else animate('nod')}delay('blink',3800+Math.random()*2400,blink)}
+function blink(){if(mode==='home'){if(!document.hidden&&!document.querySelector('dialog[open]')){if(current==='front')rig.blink();else animate('nod')}}delay('blink',3800+Math.random()*2400,blink)}
 function memory(){if(mode==='home'){cancel('calm');say('memory')}}
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)away=Date.now()
@@ -303,9 +326,7 @@ const nights=['D27','C07','E10']
 function nightPose(){
  if(mode!=='stars')return
  let id=nextFrom('roof',nights,current)
- current=id;rig.hide();dog.hidden=false;dog.alt=stickers[id].name
- dog.src=window.nightData?.[id]||'night-'+id+'.svg'
- dog.className='';void dog.offsetWidth;dog.className='pop'
+ switchSprite(id,window.nightData?.[id]||'night-'+id+'.svg')
  delay('nightPose',7200,nightPose)
 }
 let audioCtx,muted=false,skyPanel='',lastTopic='',chatLog=[],flying=false
@@ -346,7 +367,7 @@ function shoot(){
  const star=$('meteor')
  star.style.left=(68+Math.random()*23)+'%';star.style.top=(8+Math.random()*9)+'%'
  star.className='';void star.offsetWidth;star.className='shoot'
- woof();animate('nod');
+ if(!(skyPanel==='chat'&&sleepingTime())){woof();animate('nod')}
  $('invitation').hidden=false;$('wishOpen').classList.add('lit')
  delay('invite',6200,clearInvitation)
  delay('meteor',19000+Math.random()*14000,shoot)
@@ -355,7 +376,7 @@ function clearInvitation(){
  $('invitation').hidden=true;$('wishOpen').classList.remove('lit')
 }
 $('stars').onclick=()=>{
- enableSound();setMode('stars');$('roofUI').hidden=false;nightPose();say('stars');wordsLoop()
+ buildStars();enableSound();setMode('stars');$('roofUI').hidden=false;nightPose();say('stars');wordsLoop()
  delay('meteor',4800,shoot)
 }
 $('sound').onclick=()=>{
@@ -370,7 +391,7 @@ function openSky(panel){
  $('chatForm').hidden=panel!=='chat';$('wishForm').hidden=panel!=='wish'
  $('skyButtons').hidden=!!panel
  document.body.classList.toggle('skyOpen',!!panel);document.body.classList.toggle('makingWish',panel==='wish')
- if(panel==='chat'){say('listen');$('chatText').focus();$('messages').scrollTop=$('messages').scrollHeight}
+ if(panel==='chat'){if(sleepingTime())present({zh:'',en:'Zzz…'});else say('listen');$('chatText').focus();$('messages').scrollTop=$('messages').scrollHeight}
  else if(panel==='wish'){dismiss();$('wishText').focus()}
  else {dismiss();$('wishText').value='';say('stars',true)}
 }
@@ -386,14 +407,16 @@ $('chatForm').onsubmit=e=>{
  if(danger(msg))return support()
  const info=readMoment(msg,lastTopic,skyTag),{tag,scene,mark,events}=info
  lastTopic=scene;skyTag=tag
- const l=events.length?wishLine(events[0]):conversationLine(info,'chat')
- $('chatText').value='';clearInvitation();animate('nod')
+ const asleepNow=sleepingTime()
+ const l=asleepNow?{en:'Zzz…',zh:'Zzz…'}:events.length?yearlyWish(events[0]):conversationLine(info,'chat')
+ $('chatText').value='';clearInvitation();if(!asleepNow)animate('nod')
  const relation=lifeTopic(msg,skyTag,'')||skyTag
- const charlie=companion(msg,relation,scene)
+ const charlie=asleepNow?nightAnswer(msg,info):companion(msg,relation,scene)
  if(charlie)joinCount++
  chatLog.push([msg,l,charlie]);if(chatLog.length>12)chatLog.shift()
  renderChat()
- if(events.length){dismiss();$('chatText').blur();announce(events,l)}
+ if(asleepNow){present({en:'Zzz…',zh:''});if(events.length){$('chatText').blur();announce(events)}else if(!mark)$('chatText').focus()}
+ else if(events.length){dismiss();$('chatText').blur();announce(events,l)}
  else{present(l);if(!mark)$('chatText').focus()}
  if(mark){$('chatText').blur();window.sendMemory(mark,!events.length)}
 
@@ -461,15 +484,17 @@ $('done').onclick=()=>{
   }catch{$('saveError').textContent='未能保存，原文还在。请检查本机存储权限或空间。';return}
  }
  const info=readMoment(words.value),blue=sad,preference=kind
- const authorNow=authorEligible(words.value,sad,info.scene)
+ const mapNow=wantsMap(words.value),authorNow=authorEligible(words.value,sad,info.scene)
+ if(mapNow){info.soft=true;info.scene='lostPath';info.tag=''}
  if(blue&&info.tag==='win'){info.tag='';info.mark='';info.scene='sad'}
  currentTag=info.tag
  setMode('finish')
- $('authorNotice').hidden=true
+ $('authorNotice').hidden=$('pencilNotice').hidden=true
  if(authorNow)window.deliverAuthor()
+ if(mapNow)window.pencilNote()
  finishAnswer(info,preference,blue)
  if(info.events.length)announce(info.events)
- if(info.mark)window.sendMemory(info.mark,!info.events.length)
+ if(info.mark)window.sendMemory(info.mark,!info.events.length&&!mapNow)
 
 }
 function send(ball){
@@ -481,7 +506,7 @@ function send(ball){
 }
 $('ball').onclick=()=>send(true);$('fly').onclick=()=>send(false)
 $('quiet').onclick=()=>{setMode('quiet');show(['D27','C07','E03','E10','B01']);$('zh').textContent='';$('en').textContent=''}
-function pet(){setMode('pet');face();say('friend');$('tip').textContent='摸摸头、左耳、右耳或肚子。'}
+function pet(){setMode('pet');rig.prepare();face();say('friend');$('tip').textContent='摸摸头、左耳、右耳或肚子。'}
 $('pet').onclick=pet
 function pat(part){
  if(mode!=='pet')return
@@ -511,7 +536,7 @@ $('stroke').onclick=tapComb
 function respond(){
  if(mode==='safe')return
  if(mode==='quiet'){animate('nod');hearts();return}
- if(mode==='stars'){if(flying||skyPanel==='wish'){animate('nod');return}nightPose();say('stars',true);return}
+ if(mode==='stars'){if(skyPanel==='chat'&&sleepingTime()){present({en:'Zzz…',zh:''});return}if(flying||skyPanel==='wish'){animate('nod');return}nightPose();say('stars',true);return}
  if(mode==='writing'){writingPose();say(mood,true);hearts();accompany();return}
  if(mode==='choose'){animate('nod');say('listen',true);return}
  if(mode==='finish'){animate('nod');const extra=topicLine(currentTag,'listen');if(extra)present(extra);else say('finish',true);return}
@@ -582,27 +607,55 @@ $('finishStrip').onclick=()=>showQuote('listen',currentTag)
 $('starStrip').onclick=()=>showQuote('chat',skyTag)
 async function init(){
  lines=window.inlineLines||await fetch('lines.json').then(r=>r.json())
- home(true)
- if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{if(!navigator.connection?.saveData)setTimeout(()=>reg.active?.postMessage('warm'),6800)}).catch(()=>{$('status').textContent='离线缓存不可用。'})
+ queueMicrotask(()=>{
+  home(true)
+  document.removeEventListener('click',rememberTap,true)
+  if(!window.welcomeStarted)window.presentWelcome()
+  else if(!$('post').open)checkDay()
+  if(firstTap&&!document.querySelector('dialog[open]')){if(firstTap===touch)respond();else firstTap.click()}
+  firstTap=null
+ })
+ if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.pictures){
+  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
+   const net=navigator.connection
+   if(net?.saveData||/2g/.test(net?.effectiveType||''))return
+   const warm=()=>{if(!document.hidden&&navigator.onLine)reg.active?.postMessage('warm')}
+   setTimeout(()=>window.requestIdleCallback?requestIdleCallback(warm,{timeout:5000}):warm(),10000)
+   window.addEventListener('online',warm)
+  }).catch(()=>{$('status').textContent='离线缓存不可用。'})
+ }
 }
 
 const diaryPrefix='snoopyonline.diary.'
 function diaryKeys(){return Object.keys(localStorage).filter(k=>k.startsWith(diaryPrefix)).sort().reverse()}
+let diaryVersion=0
 function readDiary(){
  const root=$('entries');root.replaceChildren()
  try{
-  for(const key of diaryKeys()){
+  const keys=diaryKeys(),seq=++diaryVersion
+  const dates=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})
+  let index=0
+  function chunk(){
+   if(diaryVersion!==seq||mode!=='journal')return
+   const group=document.createDocumentFragment()
+   const end=Math.min(index+20,keys.length)
+   while(index<end){
+   const key=keys[index++]
    let entry
    try{entry=JSON.parse(localStorage.getItem(key))}catch{continue}
    if(!entry||typeof entry.text!=='string')continue
    let card=document.createElement('article'),date=document.createElement('time'),note=document.createElement('p'),remove=document.createElement('button')
-   date.textContent=new Date(entry.time).toLocaleString('zh-CN',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})+' · '+({hug:'抱抱我',joke:'逗我笑',listen:'听我说就好'}[entry.kind]||'随笔')+(entry.sad?' · 有点难过':'')
+   date.textContent=(Number.isFinite(+entry.time)?dates.format(+entry.time):'')+' · '+({hug:'抱抱我',joke:'逗我笑',listen:'听我说就好'}[entry.kind]||'随笔')+(entry.sad?' · 有点难过':'')
    note.textContent=entry.text;remove.textContent='删除这篇'
    remove.onclick=()=>{if(!confirm('删除这篇日记？删除后无法恢复。'))return
     try{localStorage.removeItem(key);readDiary()}catch{remove.textContent='未能删除'}}
-   card.append(date,note,remove);root.append(card)
-  }
+   card.append(date,note,remove);group.append(card)
+   }
+   root.append(group)
+   if(index<keys.length)return requestAnimationFrame(chunk)
   if(!root.childElementCount)root.textContent='还没有日记。倾诉时勾选「写进心情日记」，再点「说完了」就能留下这一篇。'
+  }
+  chunk()
  }catch{root.textContent='当前浏览器不允许读取本地日记。'}
 }
 function reader(){
@@ -650,8 +703,14 @@ $('birthday').onclick=()=>{
  if(birthdayToday()&&mode==='home'){$('settings').close();announce(['birthday'])}
 }
 init()
-for(let i=0;i<190;i++){
+function buildStars(){
+ if($('heavens').querySelector('i'))return
+ const sky=document.createDocumentFragment()
+ for(let i=0;i<190;i++){
  const dot=document.createElement('i'),size=i%17===0?3:1+Math.random()*1.3
  dot.style.cssText='width:'+size+'px;height:'+size+'px;left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;animation-delay:-'+Math.random()*6+'s;animation-duration:'+(2.8+Math.random()*5)+'s'
- $('heavens').append(dot)
+ if(i%5)dot.style.animation='none'
+ sky.append(dot)
+ }
+ $('heavens').append(sky)
 }

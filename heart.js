@@ -182,12 +182,17 @@ function renderKeepsake(m,l){
 }
 function finishPose(kind){
  const frame=$('gesture')
- rig.hide();dog.hidden=true;current='gesture';frame.hidden=false
+ const ticket=++spriteTicket;frame.hidden=true
  const file=kind==='dance'?'bounce':kind==='scratch'?'scratch':'wave'
  frame.className=kind
  frame.innerHTML=''
  const add=(id,cls)=>{let a=new Image();a.src=guest(id);a.alt='';a.className=cls;frame.append(a);return a}
  const base=add(file,'gestureBody')
+ base.onload=()=>{
+  if(ticket!==spriteTicket||mode!=='finish')return
+  rig.hide();dog.hidden=true;current='gesture';frame.hidden=false
+ }
+ base.onerror=()=>{if(ticket===spriteTicket&&mode==='finish'){frame.hidden=true;face()}}
  base.alt=({dance:'史努比跳舞',wave:'史努比轻轻挥爪',scratch:'史努比好奇地挠耳朵'})[kind]
  if(kind==='dance'){
   for(let [j,id] of ['spin','skip','bounce','spin','skip','bounce'].entries())delay('step'+j,240+j*245,()=>{base.src=guest(id)})
@@ -205,19 +210,50 @@ function finishAnswer(info,preference,blue){
  if(happy||preference==='hug')hearts()
 }
 function renderChat(){
- const log=$('messages');log.replaceChildren()
- for(const [text,line,person] of chatLog){
+ const log=$('messages')
+ // Retain the previous turns, including expanded translations.
+ const [text,line,person]=chatLog.at(-1)
+ const turn=document.createElement('div')
+ turn.style.display='contents'
+ {
   const mine=document.createElement('p'),dogReply=document.createElement('p')
   mine.className='mine';dogReply.className='dogLine';mine.textContent=text;dogReply.textContent=line.zh;dogReply.title=line.en
-  log.append(mine,dogReply)
+  turn.append(mine,dogReply)
   if(person){
    const c=document.createElement('div');c.className='charlieChat'
-   const pic=new Image();pic.src=guest(joinCount%2?'pair':'duo');pic.alt='查理和史努比'
+   const pic=new Image();pic.src=guest(line.en==='Zzz…'?'ink':joinCount%2?'pair':'duo');pic.alt=line.en==='Zzz…'?'查理':'查理和史努比'
    const label=document.createElement('b');label.textContent='查理'
    const msg=document.createElement('span');msg.textContent=person.zh
    const more=document.createElement('details');const summary=document.createElement('summary');summary.textContent='English';more.append(summary,document.createTextNode(person.en))
-   c.append(pic,label,msg,more);log.append(c)
+   c.append(pic,label,msg,more);turn.append(c)
   }
  }
+ log.append(turn)
+ while(log.childElementCount>chatLog.length)log.firstElementChild.remove()
  log.scrollTop=log.scrollHeight
+}
+
+function sleepingTime(date=new Date()){return date.getHours()<6}
+function nightAnswer(input,info){
+ const {tag,scene,mark,events}=info,s=normalize(input)
+ let key='ordinary'
+ if(events.includes('birthday')||tag==='win'||['joy','flutter','sunlit','snowJoy','rainLight','relief','smallWin','dayWin'].includes(scene))key='happy'
+ else if(scene==='lostPath'||mark==='choose'||mark==='first'||/不知道怎么办|没有方向|不知道该怎么办/.test(s))key='lost'
+ else if(tag==='friend')key='friend'
+ else if(tag==='crush'||tag==='couple'||scene==='secret')key='love'
+ else if(['sad','loss','empty','heavy','blame','setback','lonely','longRain','snowQuiet'].includes(scene)||['miss','quiet','break'].includes(tag))key='sad'
+ else if(['seek','intern','interview','wait'].includes(tag))key='job'
+ else if(['pressure','unfair','change','overtime'].includes(tag)||scene==='tired'||scene==='anger')key='work'
+ else if(['exam','civil','school','grad','teach'].includes(tag))key='exam'
+ else if(/晚安|睡不着|失眠|做梦|睡觉|goodnight|cantsleep/.test(s))key='sleep'
+ else if(['fear','anxious','rain','hug','gentle','nightThoughts'].includes(scene))key='lost'
+ let list=lines.filter(l=>l.scene==='nightCharlie'&&l.topic===key)
+ return chooseLine('midnight-'+key,list)
+}
+function wantsMap(text){
+ const raw=text.split(/但是|可是|不过|现在|其实|如今|然而|但(?!愿)|却|\bbut\b|\bnow\b/i).map(normalize).filter(Boolean).at(-1)||''
+ if(!raw||danger(text)||detachedFeeling(raw)||resolvedFeeling(raw.replace(/(?:还没|没有|没能|未能|没)找到方向/g,"没有方向")))return false
+ if(/^(朋友|他|她|同学|我朋友|我的朋友|如果|假如|听说)|想通了|(?<!不)知道该?怎么办了|不再迷茫|明白该怎么|(?<!没)(?<!没有)(?<!未能)(?<!没能)找到方向|别迷茫|终于知道|不迷茫|已经有方向|迷茫过|打算怎么办/.test(raw.replace(/不知道该怎么办了/g,'迷茫')))return false
+ if(/晚饭|吃什么|公交|地铁|手机|密码|电脑|软件|程序|网页|游戏|迷宫|这道题|导航|地图|车站|数学题|验证码|按键/.test(raw)&&!/人生|未来|迷茫/.test(raw))return false
+ return lostWords(raw)||/(?:没|没有|未能|没能)找到方向|不知道.{0,7}(该怎么办|怎么办|如何是好|何去何从|往哪儿走|该干嘛|该怎么做|该怎么选|能做什么)|我该怎么办|我能怎么办|下一步.{0,6}怎么走|不知道该往哪里|不知道.{0,5}方向|不知.{0,3}怎么办|我找不到路了|一片迷雾|我该往哪|不知道自己想干什么|我看不到路|idontknowwhattodo|whatshouldido/.test(raw)
 }

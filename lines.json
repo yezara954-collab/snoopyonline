@@ -4812,5 +4812,214 @@
     "zh": "有些话，我练习好几天也不一定说得出口。读到这里我忍不住笑了。愿你们以后连最寻常的小事，都还有兴致讲给彼此听。 彩虹忘了涂颜色。留给你，好吗？",
     "en": "Some words take me days of practice. Reading your news made me smile. I hope you’ll always want to tell each other even the most ordinary little things. I forgot to color the rainbow. Would you like to?",
     "variant": 19
+  },
+  {
+    "id": 532,
+    "en": "",
+    "source": "author",
+    "scene": "welcomeMail",
+    "zh": "你好，亲爱的你！声明这里所有的版权归属都归史努比原作者！下面轮到我来说！每当我感到难过和孤独的时候我总会打开史努比，谢谢比陪伴我走过我的黑暗时光！史努比陪我度过漫长的考研岁月，考公岁月，找offer的岁月，我知道人生海海，路是走不完的，每当回头看那些日子发现，哦，我好像也走了很长的路，而每一盏路灯下都有一只比的身影。希望史努比可以像安东尼一样陪你度过漫长岁月，无论你是拿这个网站当日记本也好，还是纯粹静静打开也好（但史努比不会静止哦），我都希望你知道，你不是一个人。"
+  },
+  {
+    "id": 533,
+    "en": "",
+    "source": "original",
+    "scene": "pencilMail",
+    "zh": "亲爱的你：\n\n我刚刚把打字机推到屋顶的另一头去了。\n\n这么要紧的一封信，我想亲爪写。铅笔是跟那个圆脑袋的小孩借的。他说，别把笔头咬坏了。\n\n嗯……我已经换了第二支。\n\n你说，你不知道怎么办了。\n\n我本来想给你画一张地图。身为一只世界闻名的侦察犬，我对自己的鼻子一向很有信心。可是，才画了一个路口，我就停住了。\n\n我不知道哪条路上有你喜欢的树，也不知道你走到哪儿会觉得，这地方真好，我想多待一会儿。\n\n有一阵子，我每天都在打字机上敲同一个开头。敲完就坐在那儿，等下一行来。太阳从屋顶这头走到那头。下一行没来。\n\n小黄鸟倒是来了。\n\n他把两只脚垂在屋檐外面，挨着我坐下。过了一会儿，他往我这边挪了一点。又过了一会儿，我发现，整间狗屋只有这么一点点地方是我们俩坐着的。\n\n那天，一个字也没多写。\n\n可我一直记得那天下午。\n\n所以，要是今天有人问你，以后打算怎么办，而你心里只有一句“我还不知道”，你可以把这句话原样留着。我听得懂。\n\n我还想告诉你一件有点丢脸的事。每次我绕一大圈跑回家，远远看见查理端着我的饭碗，我都会跑得特别快。哪怕刚才我还威风凛凛地在天上开飞机呢。\n\n原来，知道下一顿饭在哪儿，有时就够我高兴一阵子了。\n\n要不，我们先走到下一盏路灯那儿？到了那儿，要是还看不清，就坐一会儿。你想往回走也行。我掉个头只要一秒钟。\n\n我把那张没画完的地图也寄来了。\n\n旁边那串歪歪扭扭的小脚印是我的。中间绕出去了一下，是因为我闻到了一朵花。\n\n你看，我又追上你了。"
+  },
+  {
+    "id": 534,
+    "en": "Don’t forget to come back for your present next year! I’ve got all sorts of things ready!",
+    "source": "original",
+    "scene": "nextYear",
+    "zh": "别忘记明年继续来收礼物哦！我准备了很多东西呢！"
+  },
+  {
+    "id": 535,
+    "en": "Shh, he just tucked his nose under his ear. It’s Charlie. I’m awake. Go on.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "ordinary",
+    "zh": "嘘，他刚把鼻子埋进耳朵底下了。我是查理，还醒着。你接着讲吧。"
+  },
+  {
+    "id": 536,
+    "en": "I only came out to see the stars. Since you’re here, I’ll stay awhile.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "ordinary",
+    "zh": "我本来只想出来看看星星。正好遇见你，就再坐一会儿吧。"
+  },
+  {
+    "id": 537,
+    "en": "The night before a test I even dream about looking for my eraser. Which part worries you most?",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "exam",
+    "zh": "我在考试前一晚，连做梦都在找橡皮。你最放心不下的是哪一部分？"
+  },
+  {
+    "id": 538,
+    "en": "That lamp’s kept you company a long time. Want to tell me about the hardest page?",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "exam",
+    "zh": "那盏台灯陪你好久了。今晚最难的那一页，愿意讲给我听吗？"
+  },
+  {
+    "id": 539,
+    "en": "When I’m waiting for a letter I know even the sound of wind in the mailbox. Long day?",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "job",
+    "zh": "等回信的时候，我连风吹信箱的声音都认得。漫长的一天吧？"
+  },
+  {
+    "id": 540,
+    "en": "I forget what I’m good at whenever I introduce myself. What do you hope they remember about you?",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "job",
+    "zh": "每次轮到我介绍自己，我都忘了自己会什么。你最希望他们记住你哪一点？"
+  },
+  {
+    "id": 541,
+    "en": "I still think about that last pitch long after I get home. Is something from today still on your mind?",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "work",
+    "zh": "回家好久了，我有时还在想着最后那一球。你今天也有放不下的事吗？"
+  },
+  {
+    "id": 542,
+    "en": "It’s been a long day. If one thing can wait till morning, I’ll keep it under my cap.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "work",
+    "zh": "今天也够长的了。要是有一件事你想留到明天，我替你把它压在帽子底下。"
+  },
+  {
+    "id": 543,
+    "en": "I practice all day and forget the words the minute I see her. Has anyone heard what’s on your mind?",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "love",
+    "zh": "有些话我白天练得好好的，见到那个人就忘了。你心里那一句，还有人听过吗？"
+  },
+  {
+    "id": 544,
+    "en": "When you think of someone at night even the clock sounds different. Start wherever you like.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "love",
+    "zh": "夜里想起一个人，连钟走得都不一样了。你想讲哪一段，我就听哪一段。"
+  },
+  {
+    "id": 545,
+    "en": "It’s hard when the person you’d tell is the very friend you’re thinking about. I can listen tonight.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "friend",
+    "zh": "我知道，想找平常最会听你说话的人，偏偏这回烦恼的就是你们俩。今晚我来听。"
+  },
+  {
+    "id": 546,
+    "en": "I once moved over on a bench before remembering my friend wasn’t there that day. Ever done that?",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "friend",
+    "zh": "有一次我在长凳上往旁边挪了挪，才想起来朋友今天没来。你也有过这样的时候吗？"
+  },
+  {
+    "id": 547,
+    "en": "Wonderful! I clapped once and Snoopy wagged twice in his sleep.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "happy",
+    "zh": "太好了！我刚才拍了一下手，史努比在梦里摇了两下尾巴。"
+  },
+  {
+    "id": 548,
+    "en": "I’ll put a star on the calendar. Past midnight, huh? Let’s mark both days!",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "happy",
+    "zh": "我替你在日历上画颗星。过了十二点，唔……干脆两天都画吧！"
+  },
+  {
+    "id": 549,
+    "en": "I left a tissue by your hand. You don’t have to say you’re fine for my sake.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "sad",
+    "zh": "我把纸巾放在你手边了。你不用一边难过，一边还费力气跟我说没事。"
+  },
+  {
+    "id": 550,
+    "en": "When I’m sad, I hate being rushed to cheer up. Half my bench is free. Stay as long as you like.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "sad",
+    "zh": "我难过的时候，最怕有人催我快点好起来。我的长凳还有半边空着，你想坐多久都行。"
+  },
+  {
+    "id": 551,
+    "en": "Sometimes I think everyone got a map except me. At least we’ve found each other tonight.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "lost",
+    "zh": "我也常以为别人手里都有一张地图，只有我没领到。今晚我们先在这儿碰个面吧。"
+  },
+  {
+    "id": 552,
+    "en": "Tomorrow and next year won’t fit on one sheet. Let’s save one line for tonight.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "lost",
+    "zh": "要是把明天、明年都放在一张纸上，难怪写不下。咱们先留一行给今晚吧。"
+  },
+  {
+    "id": 553,
+    "en": "I’m still up. Snoopy rolled over without missing a snore. Good night. I’ll dim the light.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "sleep",
+    "zh": "我还醒着。史努比倒好，连翻身都没耽误打呼噜。晚安，我替你把灯调暗一点。"
+  },
+  {
+    "id": 554,
+    "en": "I turned the radio way down. Well, I can still hear him snore. Sweet dreams when you drift off.",
+    "source": "original",
+    "scene": "nightCharlie",
+    "topic": "sleep",
+    "zh": "我把收音机拧到最小了。唔，还是盖不住他的呼噜声。愿你待会儿做个好梦。"
+  },
+  {
+    "id": 555,
+    "scene": "friendsMail",
+    "zh": "亲爱的朋友：\n\n我叫查理·布朗。\n\n我在门口站了好一会儿，想等你来的时候，说一句很像样的欢迎词。\n\n可是你一来，我只说了声“嗨”。\n\n唉，昨天晚上在镜子前面说得可好多了。\n\n我把棒球手套从椅子上拿走了。你坐这儿吧。要是你也只想说一声“嗨”，那我们就算认识了。\n\n等一下，我的铅笔被叼走了。\n\n—— 查理·布朗\n\n嗨。\n\n我是那只叼走铅笔的小狗。\n\n那个圆脑袋的小孩没告诉你，他刚才把椅子挪了三次。最后一次，是怕太阳晒着你的眼睛。\n\n我本来打算把我的屋顶借你一半。上去躺了躺，发现有点挤。于是我想出了一个非常了不起的办法。\n\n我往旁边挪了一点。\n\n你哪天有件天大的事，可以来告诉我。哪天只是在路上看见一片长得很像耳朵的树叶，也请务必来告诉我。\n\n尤其是树叶。我要知道像哪一边的。\n\n—— 史努比\n\n附言：他把铅笔还给我了。只剩下这么一小截，刚好够我写完这句。\n\n很高兴你来了。",
+    "en": "",
+    "source": "original"
+  },
+  {
+    "id": 556,
+    "scene": "sketchPortrait",
+    "zh": "我把查理的一只耳朵画高了。他一眼就认出了自己，还问我，能不能把这张送给他。\n你看，画歪了的那一张，也有人想好好收着。",
+    "en": "",
+    "source": "original"
+  },
+  {
+    "id": 557,
+    "scene": "sketchPaw",
+    "zh": "糟糕。我想试试铅笔印干了没有。\n本来想重画，后来发现，花丛里正好少一只陪你散步的小狗。现在有了。",
+    "en": "",
+    "source": "original"
+  },
+  {
+    "id": 558,
+    "scene": "sketchBall",
+    "zh": "查理挥空了。我把球叼回来，他说，今天先不打了。\n于是我把球放下，把脑袋搁在他膝盖上。\n你今天要是也不想再试一次，我就把球留到明天。",
+    "en": "",
+    "source": "original"
   }
 ]

@@ -31,10 +31,20 @@ function milestones(input){
 }
 const party=document.getElementById('party'),prefix='snoopyonline.gift.',pending=[],lastWish={},volatileGifts={}
 let active=null,limited=false
-const guest=id=>window.guests?.[id]||'guests/'+id+'.png'
+
 function wishLine(k){
  const l=nextFrom('wish-'+k,lines.filter(x=>x.scene===k&&x.id>101),lastWish[k])
  lastWish[k]=l;return l
+}
+function fixedLine(g,key,slot,initial){
+ const found=lines.find(l=>l.id===g[slot]&&l.scene===key)
+ if(found)return found
+ const chosen=initial?.scene===key?initial:wishLine(key)
+ g[slot]=chosen.id;saveGift(g);return chosen
+}
+function yearlyWish(k){
+ const g=getGift(k,new Date().getFullYear())
+ return g.key?fixedLine(g,k,'wish'):wishLine(k)
 }
 function record(key){
  try{return volatileGifts[key]||JSON.parse(localStorage.getItem(key))}catch{return volatileGifts[key]}
@@ -76,7 +86,7 @@ party.oncancel=e=>{e.preventDefault();exitParty()}
 function button(id,t){return '<button class="pbtn" id="'+id+'">'+t+'</button>'}
 function message(l){
  const p=document.getElementById('greeting')
- if(!['disc','stick','food'].includes(l.scene)){inkNote(p,l,l.scene);p.hidden=false;p.onclick=()=>p.hidden=true;return}
+ if(!['disc','stick','food'].includes(l.scene)){inkNote(p,l,l.scene);p.hidden=false;p.onclick=null;return}
  p.replaceChildren(document.createTextNode(l.zh),document.createElement('small'))
  p.lastChild.textContent=l.en;clearTimeout(p.timer);p.hidden=false;p.onclick=()=>p.hidden=true;p.timer=setTimeout(()=>p.hidden=true,Math.max(9500,l.zh.length*300+l.en.length*55))
 }
@@ -91,18 +101,16 @@ function burst(k){
 }
 function celebrate(line){
  const g=active,k=g.type,[title,c,d]=occasions[k],lit=k==='birthday'&&!g.blown
- const pose=lit?d:k==='birthday'?pick(['gift','balloon','flowers']):d
- const act=lit?'吹蜡烛':g.item?g.opened?'看看今年的礼物':'拆开礼物':'再听一句'
- renderParty(title,'<div id="duet" class="'+pose+'"><img class="charlie" alt="查理" src="'+guest(c)+'"><button id="pup" aria-label="'+act+'"><img alt="史努比" src="'+(/^[A-Z]/.test(pose)?img(pose):guest(pose))+'">'+(lit?'<b></b>'.repeat(5):'')+'</button></div><button id="greeting" aria-live="polite"></button>'+button('act',act)+(g.item?button('again','再听一句'):''))
- message(line||wishLine(k));burst(k)
- const again=()=>{message(wishLine(k));burst(k);document.getElementById('pup').animate([{translate:'0 0'},{translate:'0 -12px'},{translate:'0 0'}],{duration:460})}
- if(document.getElementById('again'))document.getElementById('again').onclick=again
+ const pose=lit?d:k==='birthday'?'gift':d
+ const act=lit?'吹蜡烛':g.item?g.opened?'看看今年的礼物':'拆开礼物':'收好祝福'
+ renderParty(title,'<div id="duet" class="'+pose+'"><img class="charlie" alt="查理" src="'+guest(c)+'"><button id="pup" aria-label="'+act+'"><img alt="史努比" src="'+(/^[A-Z]/.test(pose)?img(pose):guest(pose))+'">'+(lit?'<b></b>'.repeat(5):'')+'</button></div><button id="greeting" aria-live="polite"></button>'+button('act',act))
+ message(fixedLine(g,k,'wish',line));burst(k)
  document.getElementById('pup').onclick=document.getElementById('act').onclick=()=>{
  if(lit){
   g.blown=true;saveGift(g);document.getElementById('duet').classList.add('puff');document.getElementById('act').disabled=document.getElementById('pup').disabled=true
   const p=document.getElementById('pup');setTimeout(()=>{if(p.isConnected&&party.open&&mode!=='safe')celebrate()},940)
  }else if(g.item){g.opened=true;saveGift(g);playGift()}
- else again()
+ else exitParty()
  }
 }
 function icon(id){
@@ -116,16 +124,18 @@ function icon(id){
 }
 function playGift(){
  const g=active,i=g.item,card=i==='card'
- renderParty(partyNames[i],'<div id="duet" class="toy '+i+'"><img alt="史努比" src="'+(card?img('D28'):guest('hug'))+'"><button id="object" aria-label="玩礼物">'+icon(i)+'</button></div><button id="greeting" aria-live="polite" '+(card?'':'hidden')+'></button>'+button('act',card?'翻一张':i==='disc'?'扔飞盘':i==='stick'?'喂磨牙棒':'喂狗粮')+button('backShelf','回收藏架'),g.year+' · '+partyNames[g.type]+' · 已收藏')
+ renderParty(partyNames[i],'<div id="duet" class="toy '+i+'"><img alt="史努比" src="'+(card?img('D28'):guest('hug'))+'"><button id="object" aria-label="玩礼物">'+icon(i)+'</button></div><button id="greeting" aria-live="polite" '+(card?'':'hidden')+'></button>'+button('act',card?'重读贺卡':i==='disc'?'扔飞盘':i==='stick'?'喂磨牙棒':'喂狗粮')+button('backShelf','回收藏架'),g.year+' · '+partyNames[g.type]+' · 已收藏')
+ const reminder=lines.find(l=>l.scene==='nextYear')
+ const tag=document.createElement('div');tag.id='yearlyReminder';tag.textContent=reminder.zh;const translation=document.createElement('small');translation.textContent=reminder.en;tag.append(translation);document.getElementById('act').before(tag)
  burst(g.type)
  document.getElementById('backShelf').onclick=shelf
  const run=()=>{
- if(card){message(wishLine(i));burst('wedding');return}
+ if(card){message(fixedLine(g,i,'giftLine'));burst('wedding');return}
  const box=document.getElementById('duet');box.classList.add('playing');document.getElementById('object').disabled=document.getElementById('act').disabled=true
- setTimeout(()=>{if(box.isConnected&&party.open&&mode!=='safe'){box.classList.remove('playing');document.getElementById('object').disabled=document.getElementById('act').disabled=false;message(wishLine(i));burst('wedding')}},1650)
+ setTimeout(()=>{if(box.isConnected&&party.open&&mode!=='safe'){box.classList.remove('playing');document.getElementById('object').disabled=document.getElementById('act').disabled=false;message(fixedLine(g,i,'giftLine'));burst('wedding')}},1650)
  }
  document.getElementById('act').onclick=document.getElementById('object').onclick=run
- if(card)message(wishLine(i))
+ if(card)message(fixedLine(g,i,'giftLine'))
 }
 function shelf(){
  let keys=Object.keys(volatileGifts)

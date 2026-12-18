@@ -2,9 +2,18 @@ function makeRig(canvas){
  const c=canvas.getContext('2d'),assets={},reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
  canvas.width=canvas.height=512
  let bend=0,speed=0,target=0,held=false,lastTick=0;let frame=0,ear='',start=-1000,tracks=[],raf=0,on=false,action=[],clock=0,blinkAt=0
- for(let i of [0,2,3,4,5])for(let part of ['body']){
-  const key=i+part,p=assets[key]=new Image();p.onload=wake;p.src=window.poseData?.[key]||'poses/'+key+'.png'
+ const starter=document.getElementById('starter')
+ function load(i){
+  const key=i+'body'
+  if(assets[key])return
+  const p=assets[key]=new Image()
+  p.onload=wake
+  if(i)p.fetchPriority='low'
+  p.src=window.poseData?.[key]||'fast/poses/'+key+'.webp'
  }
+ function prepare(){for(const i of [2,3,4,5])load(i)}
+ if(starter){assets['0body']=starter;starter.onload=wake}
+ else load(0)
  function wake(){if(on&&!raf)raf=requestAnimationFrame(render)}
 
  function pose(i,angle){
@@ -46,7 +55,9 @@ function makeRig(canvas){
   if(!held&&Math.abs(bend)+Math.abs(speed)<.009)bend=speed=0
   let angle=bend*(reduce?.2:1)
   let i=frame===0&&t<blinkAt?1:frame
+  if(!assets[i+'body']?.naturalWidth&&i>1)i=1
   pose(i,angle)
+  if(starter&&starter.naturalWidth&&!starter.hidden)starter.hidden=true
   tracks=tracks.filter(q=>t-q.t<1500)
   if(i<2&&tracks.length){
    c.save();c.lineCap='round'
@@ -67,14 +78,15 @@ function makeRig(canvas){
  }
  function reset(){action=[];tracks=[];start=-1000;blinkAt=0;frame=0;ear='';held=false;bend=target=speed=0}
  return {
+  prepare,
   front(closed=false){if(!on||frame>1)reset();on=true;canvas.hidden=false;frame=closed?1:0;action=[];wake()},
-  hide(){reset();on=false;canvas.hidden=true;cancelAnimationFrame(raf);raf=0},
+  hide(){if(starter)starter.hidden=true;reset();on=false;canvas.hidden=true;cancelAnimationFrame(raf);raf=0},
   flick(side){reset();ear=side;speed=16;blinkAt=performance.now()+300;wake()},
   hold(side){reset();held=true;ear=side;target=.48;blinkAt=performance.now()+380;wake()},
   pull(dx,dy){if(!held)return;target=Math.max(-.26,Math.min(1.3,.38+((ear==='left'?-dx:dx)-dy*.65)/65));wake()},
   release(){if(!held)return;held=false;target=0;speed+=bend<.2?10:2;wake()},
   blink(){if(on&&!frame&&!action.length){blinkAt=performance.now()+170;wake()}},
-  roll(){reset();clock=performance.now();action=reduce?[[0,4],[1100,5],[1750,0]]:[[0,1],[145,2],[330,3],[510,4],[920,3],[1110,5],[1660,0]];wake()},
+  roll(){prepare();reset();clock=performance.now();action=reduce?[[0,4],[1100,5],[1750,0]]:[[0,1],[145,2],[330,3],[510,4],[920,3],[1110,5],[1660,0]];wake()},
   comb(x,y,dx,dy,offset=0){tracks.push({x,y,angle:Math.atan2(dy,dx),t:performance.now()+offset});if(tracks.length>48)tracks.shift();wake()},
   singleStroke(){for(let i=0;i<13;i++)this.comb(249+Math.sin(i/4)*10,321+i*9,2,9,i*26)},
   point(e){let b=canvas.getBoundingClientRect();return [(e.clientX-b.left)*512/b.width,(e.clientY-b.top)*512/b.height]},

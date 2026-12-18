@@ -7,18 +7,32 @@ function inkNote(box,line,theme,letter=false){
  function write(txt,cls){
   const row=document.createElement('span')
   row.className=cls;row.setAttribute('aria-label',txt)
-  const tokens=cls==='english'?txt.split(/(\s+)/):Array.from(txt)
+  const tokens=cls==='english'?txt.split(/(\s+)/):txt.match(/[“‘《（「]*[^“‘《（「][，。！、？…：；”’》）」]*|./gu)||[]
   tokens.forEach((t,i)=>{
    if(!t.trim()||/^[，。！、？…]/.test(t)){row.append(t);return}
    const ch=document.createElement('span')
    ch.textContent=t
    ch.style.transform='translateY('+(jitter()*2.3-1.15)+'px) rotate('+(jitter()*6-3)+'deg)'
+   if(line.scene==='pencilMail'||(line.scene==='friendsMail'&&cls.includes('beagle'))){
+    ch.style.transform='translateY('+(jitter()*4.4-2.2)+'px) rotate('+(jitter()*13-6.5)+'deg) scale('+(0.91+jitter()*.18)+')'
+    ch.style.color=jitter()>.5?'#312f2b':'#41403c'
+   }
    row.append(ch)
   })
   box.append(row)
  }
- const author=line.scene==='authorLetter'
- if(author){line.zh.replace(/心气了。|裸考考研。|怎么走，/g,t=>t+'\n').split('\n').filter(Boolean).forEach(part=>write(part,'chinese'))}else{
+ const author=line.scene==='authorLetter'||line.scene==='welcomeMail',pencil=line.scene==='pencilMail'
+ if(line.scene==='friendsMail'){
+  let dog=false
+  for(const part of line.zh.split('\n').filter(Boolean)){
+   if(part==='嗨。')dog=true
+   if(part.startsWith('附言'))dog=false
+   write(part,'chinese'+(dog?' beagle':''))
+  }
+ }else if(author||pencil){
+  const body=line.scene==='welcomeMail'?line.zh.replace(/下面轮到我来说！|我的黑暗时光！|身影。/g,t=>t+'\n'):pencil?line.zh:line.zh.replace(/心气了。|裸考考研。|怎么走，/g,t=>t+'\n')
+  body.split('\n').filter(Boolean).forEach(part=>write(part,'chinese'))
+ }else{
  if(letter)write('亲爱的朋友，','salute')
  write(line.zh,'chinese')
  if(letter)write('Dear friend,','english')
@@ -27,7 +41,9 @@ function inkNote(box,line,theme,letter=false){
  const sign=document.createElement('span')
  sign.className='signed'
  sign.innerHTML='<span>Charlie Brown <em>查理·布朗</em></span><svg role="img" aria-label="史努比的爪印" viewBox="0 0 64 62"><ellipse cx="10" cy="26" rx="6" ry="9" transform="rotate(-25 10 26)"/><ellipse cx="24" cy="14" rx="7" ry="10"/><ellipse cx="41" cy="14" rx="7" ry="10" transform="rotate(13 41 14)"/><ellipse cx="55" cy="27" rx="6" ry="9" transform="rotate(24 55 27)"/><path d="M16 38Q31 12 47 37C62 54 48 61 37 56Q32 54 25 57C11 61 4 51 16 38Z"/><path d="M17 46l4 -4m5 -9l2 -2m11 18h2m-16 -38v4m16 24h2m-16 13h3" stroke="#fff9eb" stroke-width="1.6"/></svg>'
- if(author)sign.firstElementChild.innerHTML='<em>作者 · 写于22岁</em>'
+ if(author)sign.firstElementChild.innerHTML=line.scene==='welcomeMail'?'<em>作者</em>':'<em>作者 · 写于22岁</em>'
+ if(line.scene==='friendsMail')sign.firstElementChild.innerHTML='<em>查理·布朗 和 史努比</em>'
+ if(pencil)sign.firstElementChild.innerHTML='<em>你的朋友，史努比</em>'
  box.append(sign)
 }
 function baseMood(text){
@@ -97,13 +113,13 @@ function initPost(){
  const badge=()=>$('mailBtn').classList.toggle('unread',db.mail.some(m=>m.new))
  badge()
  window.clearPost=()=>{lastSlip=null;raw=null;localStorage.removeItem(key);db={notes:[],mail:[],deck:[],lastID:null};badge()}
- function close(){draft='';clearTimeout(wait);pad.close();pad.replaceChildren();reloadPost();badge()}
+ function close(){draft='';clearTimeout(wait);pad.close();pad.replaceChildren();reloadPost();badge();if(!document.hidden&&mode==='home')queueMicrotask(checkDay)}
  pad.oncancel=e=>{e.preventDefault();close()}
  window.addEventListener('pagehide',close)
  const btn=(id,t)=>'<button id="'+id+'">'+t+'</button>'
  const picture=(id,cls='portrait')=>'<img class="'+cls+'" src="'+(id==='C01'?guest('letter'):id==='C16'?guest('read'):img(id))+'" alt="">'
  function page(title,kicker,html){
-  clearTimeout(wait);dismiss()
+  clearTimeout(wait);if(mode)dismiss()
   pad.innerHTML='<button aria-label="关闭" id="shutPost">×</button><div class="kicker">'+kicker+'</div><h2 id="postTitle">'+title+'</h2>'+html+'<div id="postError" role="status"></div>'
   $('shutPost').onclick=close
   if(!pad.open)pad.showModal()
@@ -124,16 +140,135 @@ function initPost(){
    fn(v)
   }
  }
- const date=t=>new Date(t).toLocaleDateString('zh-CN',{month:'long',day:'numeric',year:'numeric'})
+ let dateFormat
+ const date=t=>(dateFormat??=new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',year:'numeric'})).format(t)
+ // Special mail stores only the edition id and read flag, never the user's words.
+ function special(scene){
+  const line=lines.find(l=>l.scene===scene)
+  if(!line||mode==='safe')return
+  reloadPost()
+  let m=db.mail.find(x=>x.special===scene)
+  if(!m){
+   m={id:line.id,special:scene,time:Date.now(),new:true}
+   if(scene==='welcomeMail')m.cover=Math.random()<.5?'plane':'pink'
+   if(!persist({...db,mail:[m,...db.mail]}))m.temp=true
+  }
+  return m
+ }
+ function openPersonal(m,sheet=1,other=null){
+  if(mode==='safe')return
+  const l=lines.find(x=>x.id===m.id&&x.scene===m.special);if(!l)return
+  const dogMail=l.scene==='pencilMail',friends=l.scene==='friendsMail'
+  if(dogMail&&sheet===1&&!navigator.connection?.saveData){
+    const preview=new Image();preview.fetchPriority='low';preview.src=guest('lamplight')
+  }
+  if(m.new&&!m.temp){
+   const seen={...m,new:false}
+   if(persist({...db,mail:db.mail.map(x=>x.id===m.id?seen:x)}))m=seen
+  }
+  const end=btn('fileAway',other?'拆开另一封信 →':m.temp?'合上信':'收好这封信')
+  page(dogMail?(sheet===1?'给不知道怎么办的你':'我的画本'):friends?'嗨，很高兴你来了':'初次见面',
+     dogMail?'Snoopy  ·  '+sheet+' / 2':friends?'查理与史努比的来信':'一封来自作者的信',
+     (dogMail?'<div class="foldTabs"><button id="frontSheet" aria-pressed="'+(sheet===1)+'">① 信纸</button><button id="backSheet" aria-pressed="'+(sheet===2)+'">② 铅笔画</button></div>':'')+
+     '<article id="letter"></article><div class="postRow">'+(dogMail?btn('flipSheet',sheet===1?'翻到第二页 →':'← 再读一遍'):'')+end+'</div>')
+  if(sheet===1)inkNote($('letter'),l,dogMail?'dogSheet':friends?'welcomeSheet friendsSheet':'authorPaper welcomeSheet')
+  else{
+    const map=new Image()
+    map.width=1122;map.height=1402;map.src=guest('lamplight');map.alt='路灯下，一串鞋印和小狗的爪印并排走着。爪印绕去闻了花，又追上了鞋印。长凳上有只小黄鸟。'
+    $('letter').className='mapSheet'
+    $('letter').append(map)
+    const caption=document.createElement('div')
+    caption.textContent='我又追上你了。'
+    $('letter').append(caption)
+    const captions=['sketchPortrait','sketchPaw','sketchBall']
+    const names=['画歪了耳朵的查理','花丛里不小心按上的爪印','查理挥棒，棒球从身后弹走了']
+    captions.forEach((scene,i)=>{
+     const fig=document.createElement('figure'),frame=document.createElement('div'),drawing=new Image()
+     frame.className='sketchFrame'
+     drawing.loading='lazy';drawing.decoding='async';drawing.alt=names[i];drawing.src=guest('sketchbook')
+     drawing.style.transform='translateX(-'+(i*100/3)+'%)'
+     frame.append(drawing)
+     const note=document.createElement('figcaption')
+     note.textContent=lines.find(x=>x.scene===scene).zh
+     fig.append(frame,note);$('letter').append(fig)
+    })
+  }
+  if(dogMail){
+   $('frontSheet').onclick=()=>openPersonal(m,1)
+   $('backSheet').onclick=()=>openPersonal(m,2)
+   $('flipSheet').onclick=()=>openPersonal(m,sheet===1?2:1)
+  }
+  $('fileAway').onclick=other?()=>envelope(other):close
+  pad.scrollTop=0
+ }
+ function cover(m){
+  if(m.special==='friendsMail')return 'blue'
+  if(m.special==='pencilMail')return 'nap'
+  if(!['plane','pink'].includes(m.cover)){
+   m.cover=Math.random()<.5?'plane':'pink'
+   if(!m.temp&&!m.temporary)persist({...db,mail:db.mail.map(x=>x.id===m.id?{...x,cover:m.cover}:x)})
+  }
+  return m.cover
+ }
+ function art(m,large=false){
+  const style=cover(m)
+  const small=window.coverPreview||guest('envelopes')
+  const image='<img src="'+small+'" draggable="false" alt="">'
+  const face='<span class="print">'+image+'</span>'
+  return '<span class="stationery '+style+'" aria-hidden="true">'+(large?
+   '<span class="letterSlip">给你</span><span class="pocket">'+face+'</span><span class="lid">'+face+'</span>':face)+'</span>'
+ }
+ function envelope(m,other=null){
+  if(mode==='safe')return
+  const duo=m.special==='friendsMail',author=m.special==='welcomeMail'||m.author
+  page(duo?'查理和史努比的信':author?'作者的信':'史努比给你的信',duo?'两位朋友，一封信':m.author?'写于22岁':author?'初次见面':'两张纸，一串脚印',
+   '<button id="unseal" aria-label="'+(author?'点爱心拆信':'点爪印拆信')+'">'+art(m,true)+'</button><div class="postRow">'+btn('rip','拆开信封')+'</div>'+btn('readLater',m.temp?'合上':'稍后再读'))
+  if(window.coverPreview){
+   const unseal=$('unseal'),sheet=new Image()
+   sheet.onload=()=>{if(unseal.isConnected)for(const image of unseal.querySelectorAll('img'))image.src=sheet.src}
+   sheet.src=guest('envelopes')
+  }
+  $('readLater').onclick=close
+  $('unseal').onclick=$('rip').onclick=()=>{
+   $('unseal').disabled=$('rip').disabled=true
+   $('unseal').classList.add('unsealed')
+   wait=setTimeout(()=>{if(pad.open&&mode!=='safe'){if(m.author)read(m,true);else openPersonal(m,1,other)}},matchMedia('(prefers-reduced-motion: reduce)').matches?0:680)
+  }
+ }
+ window.presentWelcome=(preview=false)=>{
+   reloadPost()
+   const first=!db.mail.some(x=>x.special==='welcomeMail')
+   const second=!db.mail.some(x=>x.special==='friendsMail')
+   if(!preview&&!first&&!second)return mode?checkDay():undefined
+   const author=special('welcomeMail'),duo=special('friendsMail')
+   if(!author||!duo)return
+   if(!preview&&!first)return envelope(duo)
+   page('有两封信给你','初次见面 · 请拆信',
+    '<div class="firstMail"><button id="fromAuthor">'+art(author)+'作者</button><button id="fromFriends">'+art(duo)+'查理和史努比</button></div>'+btn('later','先放进小信箱'))
+   $('fromAuthor').onclick=()=>envelope(author,duo)
+   $('fromFriends').onclick=()=>envelope(duo,author)
+   $('later').onclick=close
+ }
+ window.pencilNote=()=>{
+   const m=special('pencilMail');if(!m)return
+   const b=$('pencilNotice')
+   b.hidden=false
+   b.onclick=()=>{cancel('envelope');envelope(m)}
+   delay('envelope',1750,()=>{if(mode==='finish'&&!pad.open&&!party.open)envelope(m)})
+ }
+
+
  function inbox(){
   page('小信箱','Letters from Charlie',picture('C01')+'<div class="postRow">'+btn('compose','写一封信')+'</div><div id="recentMail"></div>')
   $('compose').className='primary';$('compose').onclick=compose
   if(!db.mail.length)$('recentMail').textContent='给查理寄封信吧。他会和史努比一起回信。'
+  const cards=document.createDocumentFragment(),titles=new Map(lines.filter(l=>l.scene==='keepsake').map(l=>[l.id,l.title]))
   db.mail.forEach((m,i)=>{
    let b=document.createElement('button')
-   b.innerHTML=picture(m.author?'D21':i%2?'D17':'D21','stamp')+'<span>'+(m.author?'作者的来信':m.card?'纪念卡 · '+lines.find(z=>z.id===m.id)?.title:'查理的回信')+' '+(m.new?'· 未读':'')+'<small>'+date(m.time)+'</small></span><span>›</span>'
-   b.onclick=()=>read(m);$('recentMail').append(b)
+   b.innerHTML=picture(m.author?'D21':i%2?'D17':'D21','stamp')+'<span>'+(m.special==='friendsMail'?'初次见面 · 查理和史努比':m.special==='welcomeMail'?'初次见面 · 作者':m.special==='pencilMail'?'史努比的信和画':m.author?'作者的来信':m.card?'纪念卡 · '+titles.get(m.id):'查理的回信')+' '+(m.new?'· 未读':'')+'<small>'+date(m.time)+'</small></span><span>›</span>'
+   b.onclick=()=>read(m);cards.append(b)
   })
+  $('recentMail').append(cards)
  }
  function compose(){
   page('写给查理','Dear Charlie Brown,',picture('B04')+form(true)+btn('inbox','回到信箱'))
@@ -168,13 +303,15 @@ function initPost(){
   if(db.authorDelivered||db.mail.some(m=>m.author))return
   const l=lines.find(x=>x.scene==='authorLetter')
   if(!l)return
-  const m={id:l.id,author:true,time:Date.now(),new:true}
+  const m={id:l.id,author:true,cover:pick(["plane","pink"]),time:Date.now(),new:true}
   const saved=persist({...db,authorDelivered:true,mail:[m,...db.mail]})
   const b=$('authorNotice')
   b.hidden=false;b.textContent=saved?'✉  史努比还带来了一封作者的信':'✉  读一封作者的信（本机未保存）'
   b.onclick=()=>{if(mode!=='finish')return;b.hidden=true;read(saved?m:{...m,new:false,temporary:true})}
  }
- function read(m){
+ function read(m,opened=false){
+  if(m.special||(m.author&&!opened))return envelope(m)
+
   if(m.card){
    const card=lines.find(l=>l.scene==='keepsake'&&l.id===m.id)
    if(!card)return
