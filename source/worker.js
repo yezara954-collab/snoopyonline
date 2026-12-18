@@ -1,16 +1,25 @@
-const root=self.registration.scope,version='snoopyonline-33p-'+root
+const root=self.registration.scope,version='snoopyonline-37p-'+root
 const homepage=new URL('index.html',root).href
-async function remember(c,url){
- const hit=await c.match(url)
- if(hit)return hit
- const res=await fetch(url)
- if(res.ok)await c.put(url,res.clone()).catch(()=>{})
- return res
+const files=FILES
+const assets=new Set([...files,'snoopyonline-wallpaper.html'].map(f=>new URL(f,root).href))
+const pending=new Map()
+// Share in-flight fetches. A slow cache write never holds up the visible image.
+function download(cache,url,priority){
+ if(pending.has(url))return pending.get(url)
+ const response=fetch(url,{priority})
+ const stored=response.then(res=>{
+  if(!res.ok||res.redirected||res.type==='opaque')return
+  if(!url.endsWith('.html')&&res.headers.get('content-type')?.includes('text/html'))return
+  return cache.put(url,res.clone()).catch(()=>{})
+ }).finally(()=>pending.delete(url))
+ const task={response,stored}
+ pending.set(url,task)
+ return task
 }
 self.oninstall=e=>e.waitUntil((async()=>{
  const c=await caches.open(version)
- const page=await fetch(homepage,{cache:'reload'})
- if(!page.ok)throw Error('Homepage unavailable')
+ const page=await fetch(root,{cache:'no-cache',priority:'low'})
+ if(!page.ok||page.redirected)throw Error('Homepage unavailable')
  await c.put(homepage,page)
  await self.skipWaiting()
 })())
@@ -22,21 +31,30 @@ self.onfetch=e=>{
  const r=e.request
  if(r.method!=='GET'||!r.url.startsWith(root))return
  const path=r.url.slice(root.length).split('?')[0]
- if(!path||path==='index.html'){
-  e.respondWith((async()=>{
-   const c=await caches.open(version)
-   try{let page=await fetch(r,typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(4800)}:{});if(page.ok){await c.put(homepage,page.clone()).catch(()=>{});return page}return await c.match(homepage)||page}
-   catch{return await c.match(homepage)||fetch(r)}
-  })())
- }else if(/^(guests|assets|poses)\/|^(apple|192|512)\.png$|^night-.*\.svg$|^manifest\.webmanifest$|^snoopyonline-wallpaper\.html$|\.woff2?$/.test(path)){
-  e.respondWith(caches.open(version).then(c=>remember(c,r.url)))
+ // The worker URL stays stable. Changes to the built page change the worker
+ // digest, triggering a fresh install without blocking a returning visitor.
+ const url=(!path||path==='index.html')?homepage:r.url
+ if(url!==homepage&&!assets.has(url))return
+ const lookup=caches.open(version).then(async c=>{
+  const hit=await c.match(url)
+  return hit?{response:hit}:download(c,url,'auto')
+ })
+ e.waitUntil(lookup.then(task=>task.stored).catch(()=>{}))
+ e.respondWith(lookup.then(async task=>task.stored?(await task.response).clone():task.response))
+}
+let warming
+async function warm(){
+ const c=await caches.open(version)
+ const hits=new Set((await c.keys()).map(r=>r.url))
+ for(const f of files){
+  const url=new URL(f,root).href
+  if(hits.has(url)||await c.match(url))continue
+  if(self.navigator.connection?.saveData||self.navigator.onLine===false)break
+  try{await download(c,url,'low').stored}catch{break}
  }
 }
 self.onmessage=e=>{
  if(e.data!=='warm')return
- e.waitUntil((async()=>{
-  const c=await caches.open(version)
-  const files=FILES.slice()
-  await Promise.all([0,1,2].map(async()=>{while(files.length){const f=files.shift();try{await remember(c,new URL(f,root).href)}catch{}}}))
- })())
+ warming ||= warm().finally(()=>{warming=null})
+ e.waitUntil(warming)
 }
