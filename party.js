@@ -68,12 +68,23 @@ function advance(){
  if(!pending.length||mode==='safe'||party.open)return
  const {type,y,line}=pending.shift()
  active=getGift(type,y)
+ if(type==='birthday')active.greetedOn=localDay(new Date())
  saveGift(active);celebrate(line)
 }
+function localDay(d){return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')}
 function checkDay(){
- if(mode!=='home'||!lines.length||document.hidden||document.querySelector('dialog[open]'))return
+ if(!mode||mode==='safe'||!lines.length||document.hidden||document.querySelector('dialog[open]'))return
  const d=new Date()
- announce(calendar(d).filter(k=>!record(prefix+d.getFullYear()+'.'+k)))
+ const list=calendar(d).filter(k=>{
+  const gift=record(prefix+d.getFullYear()+'.'+k)
+  return k==='birthday'?gift?.greetedOn!==localDay(d):mode==='home'&&!gift
+ })
+ announce(list)
+}
+function watchMidnight(){
+ const d=new Date()
+ const next=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)
+ setTimeout(()=>{checkDay();watchMidnight()},Math.max(100,next-d+50))
 }
 function renderParty(title,body,tag='Snoopy & Charlie Brown'){
  party.innerHTML='<button id="partyClose" aria-label="关闭惊喜">×</button><div class="byline">'+tag+'</div><h2 id="partyTitle">'+title+'</h2>'+body+(limited?'<small>本机存储不可用，刷新后礼物可能丢失。</small>':'')
@@ -147,3 +158,8 @@ function shelf(){
 document.getElementById('shelf').onclick=shelf
 document.addEventListener('visibilitychange',checkDay)
 setInterval(checkDay,30000)
+watchMidnight()
+window.addEventListener('pageshow',checkDay)
+window.addEventListener('focus',checkDay)
+window.addEventListener('storage',e=>{if(e.key==='snoopyonline.birthday')checkDay()})
+document.addEventListener('close',()=>{checkDay();if(mode==='finish')focusDraft()},true)

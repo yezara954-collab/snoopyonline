@@ -327,5 +327,20 @@ body:not([data-mode=home]) #desk{display:none}
 #post .firstMail button,#post .stationery .letterSlip,#post #letter.welcomeSheet .chinese,#post #letter.welcomeSheet .signed em{font-family:FirstInk,var(--pen)}
 #starter{position:absolute;height:82.8125%;width:auto;bottom:9.055%;left:50%;transform:translateX(-50%);pointer-events:none}
 body:has(dialog[open]) #breath{animation-play-state:paused}
-#recentMail button,#entries article{content-visibility:auto;contain-intrinsic-size:auto 80px}
+#entries article{content-visibility:auto;contain-intrinsic-size:auto 80px}
 #post .mapSheet>img{aspect-ratio:1122/1402}
+
+#post .stationery{height:0;aspect-ratio:auto;padding:0 0 68.18182%;mix-blend-mode:normal}
+#post .mailArt{display:block;position:absolute;inset:0;pointer-events:none;background-image:var(--mail-art);background-size:317.3554% 310.30303%;background-repeat:no-repeat;background-position:1.71103% 31.70029%}
+#post .pink .mailArt{background-position:98.09886% 31.70029%}
+#post .blue .mailArt{background-position:98.09886% 84.14986%}
+#post .nap .mailArt{background-position:1.71103% 84.14986%}
+#post #unseal{width:96%;max-width:350px}
+#post .stamp{display:block;flex:0 0 45px;height:50px;object-fit:contain}
+
+body[data-mode=writing] #finish{margin:4px auto 0}
+body[data-mode=writing] #finish p{display:none}
+body[data-mode=writing] #savedMsg{color:#47604c;display:block;font-size:14px}
+body[data-mode=writing] #finish .row{flex-wrap:wrap}
+body[data-mode=writing] #finish .row button{font-size:15px;padding:5px 11px}
+body[data-mode=writing] #controls:has(#finish:not([hidden])) #privacy{display:none}

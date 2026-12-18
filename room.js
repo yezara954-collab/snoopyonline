@@ -5,7 +5,8 @@ const pool=s=>Object.keys(stickers).filter(k=>stickers[k].states.includes(s));
 let current='',lastLine='',kind='listen',sad=false,near=false,previous={},tasks=new Map(),drag=null,progress=0,asleep=false,lastTap=0,lastNod=0;
 function delay(key,ms,fn){cancel(key);tasks.set(key,setTimeout(()=>{tasks.delete(key);if(mode!=='safe')fn()},ms))}
 function cancel(key){clearTimeout(tasks.get(key));tasks.delete(key)}
-function wipe(){words.value='';$('keep').checked=false;$('saveError').textContent='';sad=false;$('sad').setAttribute('aria-pressed','false')}
+let diaryDraft=null,submitted=null
+function wipe(){diaryDraft=submitted=null;words.value='';$('keep').checked=false;$('saveError').textContent='';sad=false;$('sad').setAttribute('aria-pressed','false')}
 function setMode(m){
  spriteTicket++
  closeGesture();if(m!=='finish')currentTag=''
@@ -19,7 +20,12 @@ function setMode(m){
  $('parts').hidden=m!=='pet';$('brush').hidden=m!=='comb'
  $('motion').className='';$('fx').replaceChildren();dog.className='';$('stage').className='';near=false
  touch.tabIndex=m==='safe'?-1:0
- if(m!=='writing')wipe()
+ if(m==='finish'||m==='send'){
+  $('writing').hidden=false
+  document.body.dataset.mode='writing'
+ }
+ if(m!=='writing'&&m!=='finish')wipe()
+ if(m==='writing'||m==='send')$('savedMsg').textContent=''
 }
 function pick(a,last){let b=a.filter(i=>i!==last);return b.length?b[Math.floor(Math.random()*b.length)]:a[0]}
 function dismiss(){
@@ -454,9 +460,18 @@ function support(){
  if($('settings').open)$('settings').close()
  rig.hide();setMode('safe');$('en').textContent='';$('zh').textContent='';$('safe').focus();window.scrollTo(0,0)
 }
+function continueWriting(){
+ setMode('writing');face();accompany();wordsLoop()
+}
+function focusDraft(){
+ if(!['writing','finish','send'].includes(mode)||document.querySelector('dialog[open]'))return
+ words.focus({preventScroll:true})
+}
 function input(){
- if(mode!=='writing')return
+ if(!['writing','finish','send'].includes(mode))return
  if(danger(words.value))return support()
+ if(mode!=='writing')continueWriting()
+ $('saveError').textContent=''
  cancel('pause');cancel('interpret')
  if(performance.now()-lastNod>1300){lastNod=performance.now();animate('nod')}
  delay('interpret',350,interpret)
@@ -473,22 +488,38 @@ function interpret(){
 words.oninput=input;words.oncompositionend=input
 $('done').onclick=()=>{
  if(danger(words.value))return support()
+ if(!['writing','finish','send'].includes(mode))return
+ if(mode==='send')continueWriting()
+ const rawDraft=words.value,previousDraft=submitted
+ const same=previousDraft?.text===rawDraft&&previousDraft.sad===sad
+ const fragment=previousDraft?.text&&rawDraft.startsWith(previousDraft.text)?rawDraft.slice(previousDraft.text.length).trim():rawDraft
+ $('saveError').textContent=''
  $('savedMsg').textContent=''
  if($('keep').checked){
   const text=words.value.trim()
   if(!text){$('saveError').textContent='写一点再保存吧。';words.focus();return}
   try{
-   const record={time:Date.now(),text,sad,kind}
-   localStorage.setItem(diaryPrefix+record.time+'-'+Math.random().toString(36).slice(2),JSON.stringify(record))
-   $('savedMsg').textContent='已写进心情日记，送走纸条后仍会保留。'
+   const existing=diaryDraft&&localStorage.getItem(diaryDraft.key)===diaryDraft.raw
+   const time=existing?diaryDraft.time:Date.now()
+   const key=existing?diaryDraft.key:diaryPrefix+time+'-'+Math.random().toString(36).slice(2)
+   const raw=JSON.stringify({time,text,sad,kind})
+   localStorage.setItem(key,raw)
+   diaryDraft={key,time,raw}
+   $('savedMsg').textContent=existing?'已更新这篇日记，可以继续写。':'已写进日记，续写后可再次保存。'
   }catch{$('saveError').textContent='未能保存，原文还在。请检查本机存储权限或空间。';return}
  }
- const info=readMoment(words.value),blue=sad,preference=kind
- const mapNow=wantsMap(words.value),authorNow=authorEligible(words.value,sad,info.scene)
+ if(!$('keep').checked)$('savedMsg').textContent=diaryDraft?'本次修改未保存，之前的日记仍在。':'没有保存，可以继续写。'
+ if(same&&mode==='finish'){focusDraft();return}
+ const turn=fragment||rawDraft
+ const info=readMoment(turn),blue=sad,preference=kind
+ const mapNow=wantsMap(turn),authorNow=authorEligible(turn,sad,info.scene)
+ if(same){info.events=[];info.mark=''}
+ submitted={text:rawDraft,sad}
  if(mapNow){info.soft=true;info.scene='lostPath';info.tag=''}
  if(blue&&info.tag==='win'){info.tag='';info.mark='';info.scene='sad'}
  currentTag=info.tag
  setMode('finish')
+ focusDraft()
  $('authorNotice').hidden=$('pencilNotice').hidden=true
  if(authorNow)window.deliverAuthor()
  if(mapNow)window.pencilNote()
@@ -498,11 +529,13 @@ $('done').onclick=()=>{
 
 }
 function send(ball){
+ if(mode!=='finish')return
  let active=!$('bubble').hidden;setMode('send');if(active)delay('bubble',2400,dismiss);$('tip').textContent=ball?'纸团交给我了。':'让它随风飞远吧。'
  if(ball){show('C01');animate('nod')}
  $('fx').innerHTML=ball?'<i class="ball"></i>':'<svg class="plane" viewBox="0 0 52 52"><path fill="white" d="M2 22L49 4 34 47 22 31 13 39 14 27Z"/><path d="M14 27L49 4 22 31"/></svg>'
  delay('depart',1800,()=>{$('fx').replaceChildren();if(ball)animate('nod')})
- returnSoon()
+ focusDraft()
+ delay('freshPaper',1950,()=>{continueWriting();focusDraft()})
 }
 $('ball').onclick=()=>send(true);$('fly').onclick=()=>send(false)
 $('quiet').onclick=()=>{setMode('quiet');show(['D27','C07','E03','E10','B01']);$('zh').textContent='';$('en').textContent=''}
@@ -602,7 +635,7 @@ $('clear').onclick=()=>{
 }
 $('install').onclick=()=>$('how').hidden=!$('how').hidden
 window.addEventListener('pagehide',()=>{if($('book').open)$('book').close();$('entries').replaceChildren();wipe();if(mode!=='safe'&&lines.length)home()})
-window.addEventListener('pageshow',()=>{if(mode!=='writing')wipe()})
+window.addEventListener('pageshow',()=>{if(mode!=='writing'&&mode!=='finish')wipe()})
 $('finishStrip').onclick=()=>showQuote('listen',currentTag)
 $('starStrip').onclick=()=>showQuote('chat',skyTag)
 async function init(){
@@ -700,7 +733,7 @@ $('birthday').onclick=()=>{
  try{localStorage.setItem('snoopyonline.birthday',$('month').value+'-'+$('day').value)}
  catch{$('birthdayStatus').textContent='浏览器未允许本地保存。';return}
  $('birthdayStatus').textContent='生日已保存到这台设备。'
- if(birthdayToday()&&mode==='home'){$('settings').close();announce(['birthday'])}
+ if(birthdayToday()&&mode!=='safe'){$('settings').close();checkDay()}
 }
 init()
 function buildStars(){
