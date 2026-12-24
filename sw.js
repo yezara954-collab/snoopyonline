@@ -1,6 +1,6 @@
 const root=self.registration.scope
 const home=new URL('index.html',root).href
-const version='snoopyonline-christmas-2026-1-'+root
+const version='snoopyonline-christmas-2026-2-'+root
 async function fresh(){
  const page=await fetch(home,{cache:'no-store'})
  if(!page.ok||page.redirected||!page.headers.get('content-type')?.includes('text/html'))throw Error('Homepage unavailable')

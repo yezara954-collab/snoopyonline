@@ -1526,8 +1526,34 @@ function idle(){
   idle()
  })
 }
+const entryPool=mainPool.filter(id=>!['D18','D20','D09','D25','D26','E06'].includes(id)&&(id==='E05'||window.pictures?.[id]))
+let entryState={}
+function openingPose(){
+ const key='snoopyonline.homePoses.v1'
+ try{entryState=JSON.parse(localStorage.getItem(key))||entryState}catch{}
+ let pool=Array.isArray(entryState.remaining)?entryPool.filter(id=>entryState.remaining.includes(id)):entryPool.slice()
+ const now=current==='front'?'E05':current
+ const valid=id=>id!==entryState.last&&id!==now
+ let options=pool.filter(valid)
+ if(!options.length){pool=entryPool.slice();options=pool.filter(valid)}
+ if(!options.length)return face()
+ const id=pick(options)
+ entryState={last:id,remaining:pool.filter(x=>x!==id)}
+ try{localStorage.setItem(key,JSON.stringify(entryState))}catch{}
+ $('trinket').hidden=true
+ show(id)
+}
+let reenter=false
+function resumeHome(){
+ if(!reenter||document.hidden)return
+ reenter=false
+ if(mode==='home'&&!document.querySelector('dialog[open]')){openingPose();idle()}
+}
+window.addEventListener('pagehide',()=>{reenter=true})
+window.addEventListener('pageshow',resumeHome)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)reenter=true;else resumeHome()})
 function home(first=false){
- setMode('home');face();idle();blink();wordsLoop()
+ setMode('home');if(first)openingPose();else face();idle();blink();wordsLoop()
  if(!first)checkDay()
  if(party.open)return
  else if(first&&night())say('tired')
