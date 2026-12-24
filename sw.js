@@ -1,24 +1,48 @@
-const root=self.registration.scope
-const home=new URL('index.html',root).href
-const version='snoopyonline-christmas-2026-2-'+root
-async function fresh(){
- const page=await fetch(home,{cache:'no-store'})
- if(!page.ok||page.redirected||!page.headers.get('content-type')?.includes('text/html'))throw Error('Homepage unavailable')
- return page
+// Change the release number in both files for each new offline snapshot.
+const scopeURL=self.registration.scope
+const entryURL=new URL('index.html',scopeURL).href
+const cacheID='snoopy-room-376-'+scopeURL
+async function download(){
+ const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),45000)
+ try{
+  const response=await fetch(entryURL,{cache:'no-cache',signal:ctrl.signal})
+  if(response.status!==200||response.redirected||!response.headers.get('content-type')?.includes('text/html'))throw Error('Invalid response')
+  const html=await response.clone().text()
+  if(!html.includes('<meta name="snoopy-release" content="3.7.6">')||!html.trimEnd().endsWith('<!-- snoopy-complete-376 -->'))throw Error('Incomplete or different build')
+  return response
+ }finally{clearTimeout(timeout)}
 }
-self.oninstall=e=>e.waitUntil((async()=>{
- const c=await caches.open(version)
- await c.put(home,await fresh())
+async function install(){
+ const page=await download()
+ const c=await caches.open(cacheID)
+ await c.put(entryURL,page)
  await self.skipWaiting()
-})())
-self.onactivate=e=>e.waitUntil(self.clients.claim())
-self.onfetch=e=>{
- const r=e.request
- if(r.method!=='GET'||!r.url.startsWith(root)||!['','index.html'].includes(r.url.slice(root.length).split('?')[0]))return
- const task=fresh().then(page=>{
-  const copy=page.clone()
-  return {page,stored:caches.open(version).then(c=>c.put(home,copy)).catch(()=>{})}
- }).catch(async()=>({page:await caches.match(home,{cacheName:version})||await caches.match(home)||Response.error()}))
- e.waitUntil(task.then(t=>t.stored))
- e.respondWith(task.then(t=>t.page))
 }
+self.addEventListener('install',event=>event.waitUntil(install()))
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
+self.addEventListener('fetch',event=>{
+ const r=event.request
+ if(r.method!=='GET'||r.mode!=='navigate'||!r.url.startsWith(scopeURL))return
+ if(!['','index.html'].includes(r.url.slice(scopeURL.length).split('?')[0]))return
+ event.respondWith((async()=>{
+  try{
+   const hit=await caches.match(entryURL,{cacheName:cacheID})
+   if(hit)return hit
+  }catch{}
+  try{
+   const response=await download()
+   try{await (await caches.open(cacheID)).put(entryURL,response.clone())}catch{}
+   return response
+  }catch{
+   try{const old=await caches.match(entryURL);if(old)return old}catch{}
+   return fetch(r)
+  }
+ })())
+})
+
+self.addEventListener('message',event=>{
+ if(event.data!=='room-version'||!event.ports[0])return
+ event.waitUntil(caches.match(entryURL,{cacheName:cacheID}).then(page=>{
+  event.ports[0].postMessage({version:'3.7.6',cached:!!page})
+ }))
+})
